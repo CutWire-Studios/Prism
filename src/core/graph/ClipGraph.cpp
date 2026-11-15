@@ -153,7 +153,7 @@ QJsonObject descriptorToJson(const SourceDescriptor &d) {
     o["windowIndex"]        = d.windowIndex;
     o["captureId"]          = d.captureId;
     o["slideshowIntervalMs"]= d.slideshowIntervalMs;
-    o["slideshowEffect"]    = d.slideshowEffect;
+    o["slideshowTransition"] = d.slideshowTransition;
     o["slideshowTransitionMs"] = d.slideshowTransitionMs;
     o["canvasWidth"]        = d.canvasWidth;
     o["canvasHeight"]       = d.canvasHeight;
@@ -187,7 +187,7 @@ SourceDescriptor descriptorFromJson(const QJsonObject &o) {
         d.captureId = QUuid::createUuid().toString(QUuid::WithoutBraces);
     }
     d.slideshowIntervalMs= o["slideshowIntervalMs"].toInt(3000);
-    d.slideshowEffect    = o["slideshowEffect"].toInt(0);
+    d.slideshowTransition = o["slideshowTransition"].toString();
     d.slideshowTransitionMs = o["slideshowTransitionMs"].toInt(800);
     d.canvasWidth        = o["canvasWidth"].toInt(1280);
     d.canvasHeight       = o["canvasHeight"].toInt(720);

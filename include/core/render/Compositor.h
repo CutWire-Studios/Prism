@@ -14,7 +14,7 @@
 #include "core/Deck.h"
 #include "core/sources/MediaSource.h"
 #include "app/output/ProgramFrameSource.h"
-#include "app/transitions/Transition.h"
+#include "core/render/TransitionShader.h"
 
 class QOffscreenSurface;
 class QOpenGLContext;
@@ -158,11 +158,10 @@ public:
     bool isOutputFrozen() const { return m_outputFrozen; }
 
     // ── Transition mode ───────────────────────────────────────────────────────
-    // Transition strategies live in Transition.h; the enum is aliased here so
-    // call sites can keep using Compositor::TransitionMode.
-    using TransitionMode = ::TransitionMode;
-    void           setTransitionMode(TransitionMode mode) { m_transitionMode = mode; markDirty(); }
-    TransitionMode transitionMode() const { return m_transitionMode; }
+    /// "cut", or a TransitionCatalog id. Unknown ids render as "crossfade".
+    static constexpr const char *kCutTransition = "cut";
+    void    setTransitionId(const QString &id) { m_transitionId = id; markDirty(); }
+    QString transitionId() const { return m_transitionId; }
 
     // ── Program output (offscreen compositor) ─────────────────────────────────
     // The Live/Staging mix is rendered to a configurable-size FBO; the widget displays a
@@ -201,8 +200,8 @@ public:
     std::pair<float,float> computeDeckAlphas() const;
     /// Audio gains {Live, Staging} for a crossfade position: Cut switches at the midpoint, the Dip modes
     /// fall to silence there and rise again, everything else is equal-power (cos/sin).
-    static std::pair<float,float> audioGains(TransitionMode mode, float mix);
-    std::pair<float,float> computeAudioGains() const { return audioGains(m_transitionMode, m_crossfade); }
+    static std::pair<float,float> audioGains(const QString &transitionId, float mix);
+    std::pair<float,float> computeAudioGains() const { return audioGains(m_transitionId, m_crossfade); }
     QRectF videoRectProgram(Deck deck) const { return isLive(deck) ? m_videoRectProgramLive : m_videoRectProgramStaging; }
 
     /// Enable CPU readback of the program FBO for mirror outputs / recording.
@@ -331,7 +330,8 @@ private:
     std::vector<GLuint>          m_chainTexLive;
     std::vector<GLuint>          m_chainTexStaging;
 
-    TransitionMode m_transitionMode = TransitionMode::Crossfade;
+    QString m_transitionId = QStringLiteral("crossfade");
+    TransitionShader m_transitionShader;
 
     PanicOverlay m_panicOverlay = PanicOverlay::None;
     StandbyStyle m_standbyStyle = StandbyStyle::Text;

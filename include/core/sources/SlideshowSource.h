@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/render/TransitionShader.h"
 #include "core/sources/MediaSource.h"
 #include <QImage>
 #include <QElapsedTimer>
@@ -8,7 +9,6 @@
 class QOffscreenSurface;
 class QOpenGLContext;
 class QOpenGLFramebufferObject;
-class QOpenGLShaderProgram;
 
 // MediaSource that cycles through a folder (or list) of static images.
 //
@@ -20,19 +20,6 @@ class QOpenGLShaderProgram;
 
 class SlideshowSource : public MediaSource {
 public:
-    enum class Effect {
-        None = 0,
-        Cube3D,
-        Flip3D,
-        PageCurl,
-        Doorway,
-        CrossZoom,
-        Ripple,
-        Glitch,
-        MosaicFlip,
-        Swirl,
-    };
-
     SlideshowSource() = default;
     ~SlideshowSource() override;
 
@@ -47,18 +34,16 @@ public:
     int  count()         const { return m_paths.size(); }
     int  currentIndex()  const { return m_current; }
 
-    void   setEffect(Effect e);
-    Effect effect()           const { return m_effect; }
+    /// TransitionCatalog id; empty for a hard cut.
+    void    setTransition(const QString &id);
+    QString transition()       const { return m_transition; }
     void   setTransitionMs(int ms) { m_transitionMs = ms; }
     int    transitionMs()     const { return m_transitionMs; }
-
-    static QStringList effectNames();
-    static int         effectCount() { return static_cast<int>(Effect::Swirl) + 1; }
 
     Type    type()        const override { return Type::Slideshow; }
     bool    isReady()     const override {
         if (m_paths.isEmpty()) return false;
-        if (m_transitioning && m_effect != Effect::None && m_glInitialized)
+        if (m_transitioning && m_glInitialized)
             return true;
         return !m_currentSlide.isNull();
     }
@@ -74,11 +59,9 @@ public:
 private:
     bool initGL();
     void destroyGL();
-    bool compileEffect(Effect effect);
     void uploadSlideTexture(unsigned int tex, const QImage &img);
-    void renderTransition(float progress);
+    bool renderTransition(float progress);
     QImage loadSlideImage(const QString &path) const;
-    static QString effectShaderPath(Effect effect);
 
     QStringList m_paths;         // sorted image file paths
     QImage      m_currentSlide;  // Format_RGB888, decoded current frame
@@ -90,7 +73,7 @@ private:
     QElapsedTimer m_elapsed;
     QString       m_name;
 
-    Effect m_effect         = Effect::None;
+    QString m_transition;
     int    m_transitionMs   = 800;
     int    m_prevIndex        = 0;
     QElapsedTimer m_transElapsed;
@@ -99,11 +82,8 @@ private:
     QOffscreenSurface        *m_surface = nullptr;
     QOpenGLContext           *m_context = nullptr;
     QOpenGLFramebufferObject *m_fbo     = nullptr;
-    QOpenGLShaderProgram     *m_program = nullptr;
-    unsigned int m_vbo      = 0;
+    TransitionShader          m_shader;
     unsigned int m_texFrom  = 0;
     unsigned int m_texTo    = 0;
     bool m_glInitialized    = false;
-    bool m_compiled         = false;
-    Effect m_compiledEffect = Effect::None;
 };

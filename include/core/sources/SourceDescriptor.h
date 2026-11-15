@@ -45,7 +45,7 @@ struct SourceDescriptor {
                                         // remember the OS capture selection
                                         // (Linux: xdg-desktop-portal restore token)
     int     slideshowIntervalMs = 3000; // Slideshow kind
-    int     slideshowEffect = 0;        // Slideshow kind — SlideshowSource::Effect index
+    QString slideshowTransition;        // Slideshow kind — TransitionCatalog id, empty = hard cut
     int     slideshowTransitionMs = 800; // Slideshow kind — transition duration
     int     canvasWidth      = 1280;    // Canvas kind
     int     canvasHeight     = 720;     // Canvas kind
@@ -73,7 +73,7 @@ struct SourceDescriptor {
             QString::number(screenIndex),
             QString::number(windowIndex),
             QString::number(slideshowIntervalMs),
-            QString::number(slideshowEffect),
+            slideshowTransition,
             QString::number(slideshowTransitionMs),
             QString::number(canvasWidth),
             QString::number(canvasHeight),

@@ -326,9 +326,11 @@ InspectorForm {
         label: qsTr("Effect")
         ThemedComboBox {
             Layout.fillWidth: true
-            model: ClipEditTools.slideshowEffects()
-            currentIndex: root.source.slideshowEffect || 0
-            onActivated: index => root.setSource({ slideshowEffect: index })
+            model: ClipEditTools.slideshowTransitions()
+            textRole: "name"
+            valueRole: "id"
+            currentIndex: Math.max(0, indexOfValue(root.source.slideshowTransition || ""))
+            onActivated: index => root.setSource({ slideshowTransition: valueAt(index) })
         }
     }
 

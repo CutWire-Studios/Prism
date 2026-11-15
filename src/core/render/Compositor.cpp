@@ -3,7 +3,6 @@
 #include "core/media/HwAccel.h"
 #include "core/sources/ImageSource.h"
 #include "core/sources/VideoFileSource.h"
-#include "app/transitions/Transition.h"
 #include <QCoreApplication>
 #include <QEvent>
 #include <QOpenGLContext>
@@ -52,6 +51,7 @@ Compositor::~Compositor() {
     releaseMediaSources();
     if (m_ctx && makeCurrent()) {
         destroyProgramFbo();
+        m_transitionShader.releaseGL();
         if (m_textureLive)       glDeleteTextures(1, &m_textureLive);
         if (m_textureStaging)       glDeleteTextures(1, &m_textureStaging);
         if (m_stayTunedTex)         glDeleteTextures(1, &m_stayTunedTex);
@@ -211,34 +211,8 @@ GLuint Compositor::deckTexture(Deck deck) const {
 
 std::pair<float,float> Compositor::computeDeckAlphas() const {
     const float t = std::clamp(m_crossfade, 0.f, 1.f);
-    switch (m_transitionMode) {
-    case TransitionMode::Crossfade:
-    case TransitionMode::Additive:
-    case TransitionMode::CrossZoom:
-    case TransitionMode::VortexSpin:
-    case TransitionMode::Gallery3D:
-    case TransitionMode::Cube3D:
-    case TransitionMode::Flip3D:
-        return {1.f - t, t};
-    case TransitionMode::Cut:
+    if (m_transitionId == QLatin1String(kCutTransition))
         return t < 0.5f ? std::make_pair(1.f, 0.f) : std::make_pair(0.f, 1.f);
-    case TransitionMode::WipeLeft:
-    case TransitionMode::WipeRight:
-    case TransitionMode::WipeUp:
-    case TransitionMode::WipeDown:
-    case TransitionMode::SlideLeft:
-    case TransitionMode::SlideRight:
-    case TransitionMode::SlideUp:
-    case TransitionMode::SlideDown:
-    case TransitionMode::SplitDoor:
-    case TransitionMode::SplitDoorVert:
-    case TransitionMode::SplitQuadrants:
-        // Both decks render at full opacity; masking is done geometrically.
-        return {1.f, t > 0.f ? 1.f : 0.f};
-    case TransitionMode::DipToBlack:
-    case TransitionMode::DipToWhite:
-        return {std::max(0.f, 1.f - 2.f * t), std::max(0.f, 2.f * t - 1.f)};
-    }
     return {1.f - t, t};
 }
 
@@ -277,25 +251,21 @@ void Compositor::composeProgramFrame() {
     m_compH = 0;
 }
 
-std::pair<float,float> Compositor::audioGains(TransitionMode mode, float mix) {
+std::pair<float,float> Compositor::audioGains(const QString &transitionId, float mix) {
     const float t = std::clamp(mix, 0.f, 1.f);
     constexpr float kPi = 3.14159265358979f;
-    switch (mode) {
-    case TransitionMode::Cut:
+    if (transitionId == QLatin1String(kCutTransition))
         return t < 0.5f ? std::make_pair(1.f, 0.f) : std::make_pair(0.f, 1.f);
-    case TransitionMode::DipToBlack:
-    case TransitionMode::DipToWhite:
+    if (transitionId == QLatin1String("dip") || transitionId == QLatin1String("dip_white"))
         return {t < 0.5f ? std::max(0.f, std::cos(kPi * t)) : 0.f, t > 0.5f ? std::sin(kPi * (t - 0.5f)) : 0.f};
-    default:
-        return {std::max(0.f, std::cos(kPi * 0.5f * t)), std::sin(kPi * 0.5f * t)};
-    }
+    return {std::max(0.f, std::cos(kPi * 0.5f * t)), std::sin(kPi * 0.5f * t)};
 }
 
 bool Compositor::deckContributesToProgram(Deck deck) const {
     if (m_panicOverlay != PanicOverlay::None)
         return false;
     const float t = std::clamp(m_crossfade, 0.f, 1.f);
-    if (m_transitionMode == TransitionMode::Cut)
+    if (m_transitionId == QLatin1String(kCutTransition))
         return isLive(deck) ? t < 0.5f : t >= 0.5f;
     return isLive(deck) ? t < 0.999f : t > 0.001f;
 }
@@ -563,11 +533,7 @@ void Compositor::renderCompositionGL() {
         return;
     }
 
-    if (m_transitionMode == TransitionMode::DipToWhite) {
-        glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
-    } else {
-        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-    }
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 
@@ -578,29 +544,21 @@ void Compositor::renderCompositionGL() {
 
     const float t = std::clamp(m_crossfade, 0.f, 1.f);
 
-    auto drawDeckFbo = [&](GLuint deckTex, float alpha) {
-        if (alpha <= 0.f || !deckTex) return;
-        renderFboTexture(deckTex, 0.f, 0.f, (float)rw, (float)rh, alpha);
+    auto drawDeckFbo = [&](GLuint deckTex) {
+        if (deckTex) renderFboTexture(deckTex, 0.f, 0.f, (float)rw, (float)rh, 1.f);
     };
 
-    auto drawSideLive = [&](float alpha) { drawDeckFbo(m_deckColorTexLive, alpha); };
-    auto drawSideStaging = [&](float alpha) { drawDeckFbo(m_deckColorTexStaging, alpha); };
-
-    Transition::Context ctx;
-    ctx.width   = rw;
-    ctx.height  = rh;
-    ctx.t       = t;
-    ctx.p       = t;
-    ctx.drawOut = drawSideLive;
-    ctx.drawIn  = drawSideStaging;
-    ctx.texLive    = m_deckColorTexLive;
-    ctx.texStaging    = m_deckColorTexStaging;
-    // Deck FBO upright sampling for 2D is handled in renderFboTexture(). 3D quads are
-    // Y-up (+Y = top), so use source-style V coords (texFlipped=false) — not the 2D flip.
-    ctx.texFlipped = false;
-    ctx.readyLive  = m_deckColorTexLive && m_sourceLive && m_sourceLive->isReady();
-    ctx.readyStaging  = m_deckColorTexStaging && m_sourceStaging && m_sourceStaging->isReady();
-    Transition::forMode(m_transitionMode).paint(ctx);
+    const bool cut = m_transitionId == QLatin1String(kCutTransition);
+    if (t <= 0.f || (cut && t < 0.5f)) {
+        drawDeckFbo(m_deckColorTexLive);
+    } else if (t >= 1.f || cut) {
+        drawDeckFbo(m_deckColorTexStaging);
+    } else if (!m_transitionShader.render(m_transitionId, m_deckColorTexLive, m_deckColorTexStaging, t,
+                                          rw, rh, true)
+               && !m_transitionShader.render(QStringLiteral("crossfade"), m_deckColorTexLive,
+                                             m_deckColorTexStaging, t, rw, rh, true)) {
+        drawDeckFbo(m_deckColorTexLive);
+    }
 
     glDisable(GL_DEPTH_TEST);
     glEnable(GL_TEXTURE_2D);
@@ -1525,7 +1483,7 @@ bool Compositor::advanceDeckPaced(Deck deck) {
 
 void Compositor::syncOnAir() {
     const float t = std::clamp(m_crossfade, 0.f, 1.f);
-    const bool cut = m_transitionMode == TransitionMode::Cut;
+    const bool cut = m_transitionId == QLatin1String(kCutTransition);
     const bool onAirLive = (cut ? t < 0.5f : t < 0.999f);
     const bool onAirStaging = (cut ? t >= 0.5f : t > 0.001f);
     if (m_sourceLive) m_sourceLive->setOnAir(onAirLive);

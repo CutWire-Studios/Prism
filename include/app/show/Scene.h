@@ -12,7 +12,7 @@ class GraphRuntime;
 struct NodeThumbStore;
 
 struct TransitionSpec {
-    int mode = 0;
+    int mode = 0; // TransitionController mode index; persisted as its id
     int durationMs = 1000;
 
     bool operator==(const TransitionSpec &o) const { return mode == o.mode && durationMs == o.durationMs; }

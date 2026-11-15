@@ -315,26 +315,25 @@ private slots:
     }
 
     void audioGains_equalPowerCutAndDip() {
-        using M = Compositor::TransitionMode;
-        auto g = Compositor::audioGains(M::Crossfade, 0.f);
+        auto g = Compositor::audioGains(QStringLiteral("crossfade"), 0.f);
         QVERIFY(qFuzzyCompare(g.first, 1.f) && g.second == 0.f);
-        g = Compositor::audioGains(M::Crossfade, 1.f);
+        g = Compositor::audioGains(QStringLiteral("crossfade"), 1.f);
         QVERIFY(g.first < 1e-6f && qFuzzyCompare(g.second, 1.f));
-        g = Compositor::audioGains(M::Crossfade, 0.5f);
+        g = Compositor::audioGains(QStringLiteral("crossfade"), 0.5f);
         QVERIFY(qAbs(g.first - 0.70710678f) < 1e-5f && qAbs(g.second - 0.70710678f) < 1e-5f);
         for (float t = 0.f; t <= 1.f; t += 0.1f) {
-            g = Compositor::audioGains(M::WipeLeft, t);
+            g = Compositor::audioGains(QStringLiteral("wipe_left"), t);
             QVERIFY(qAbs(g.first * g.first + g.second * g.second - 1.f) < 1e-5f);
         }
-        g = Compositor::audioGains(M::Cut, 0.49f);
+        g = Compositor::audioGains(QStringLiteral("cut"), 0.49f);
         QVERIFY(g.first == 1.f && g.second == 0.f);
-        g = Compositor::audioGains(M::Cut, 0.5f);
+        g = Compositor::audioGains(QStringLiteral("cut"), 0.5f);
         QVERIFY(g.first == 0.f && g.second == 1.f);
-        g = Compositor::audioGains(M::DipToBlack, 0.5f);
+        g = Compositor::audioGains(QStringLiteral("dip"), 0.5f);
         QVERIFY(g.first == 0.f && g.second == 0.f);
-        g = Compositor::audioGains(M::DipToWhite, 0.25f);
+        g = Compositor::audioGains(QStringLiteral("dip_white"), 0.25f);
         QVERIFY(g.first > 0.5f && g.second == 0.f);
-        g = Compositor::audioGains(M::DipToBlack, 1.f);
+        g = Compositor::audioGains(QStringLiteral("dip"), 1.f);
         QVERIFY(g.first == 0.f && qFuzzyCompare(g.second, 1.f));
     }
 

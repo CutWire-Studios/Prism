@@ -1,0 +1,727 @@
+[
+  {
+    "id": "crossfade",
+    "name": "Crossfade",
+    "category": "basic"
+  },
+  {
+    "id": "dip",
+    "name": "Dip to Black",
+    "category": "basic"
+  },
+  {
+    "id": "dip_white",
+    "name": "Dip to White",
+    "category": "basic"
+  },
+  {
+    "id": "wipe_left",
+    "name": "Wipe Left",
+    "category": "basic"
+  },
+  {
+    "id": "wipe_right",
+    "name": "Wipe Right",
+    "category": "basic"
+  },
+  {
+    "id": "wipe_up",
+    "name": "Wipe Up",
+    "category": "basic"
+  },
+  {
+    "id": "wipe_down",
+    "name": "Wipe Down",
+    "category": "basic"
+  },
+  {
+    "id": "push_left",
+    "name": "Push Left",
+    "category": "basic"
+  },
+  {
+    "id": "zoom_in",
+    "name": "Zoom In",
+    "category": "basic"
+  },
+  {
+    "id": "honeycomb_hexagon",
+    "name": "Honeycomb Hexagon",
+    "category": "geometric"
+  },
+  {
+    "id": "voronoi_shatter",
+    "name": "Voronoi Shatter",
+    "category": "geometric"
+  },
+  {
+    "id": "triangle_mosaic",
+    "name": "Triangle Mosaic",
+    "category": "geometric"
+  },
+  {
+    "id": "linear_blinds",
+    "name": "Linear Blinds",
+    "category": "geometric"
+  },
+  {
+    "id": "pixelate_matrix",
+    "name": "Pixelate",
+    "category": "geometric"
+  },
+  {
+    "id": "plasma_burn",
+    "name": "Plasma Burn",
+    "category": "liquid"
+  },
+  {
+    "id": "ink_bleed",
+    "name": "Ink Bleed",
+    "category": "liquid"
+  },
+  {
+    "id": "bubbling_dissolve",
+    "name": "Bubbling Dissolve",
+    "category": "liquid"
+  },
+  {
+    "id": "kaleidoscope_spin",
+    "name": "Kaleidoscope Spin",
+    "category": "distortion"
+  },
+  {
+    "id": "page_turn",
+    "name": "Page Turn",
+    "category": "geometric"
+  },
+  {
+    "id": "rgb_displacement",
+    "name": "RGB Displacement",
+    "category": "glitch"
+  },
+  {
+    "id": "vhs_scanline",
+    "name": "VHS Scanline",
+    "category": "glitch"
+  },
+  {
+    "id": "energy_burst",
+    "name": "Energy Burst",
+    "category": "stylized"
+  },
+  {
+    "id": "analog_interference",
+    "name": "Analog Interference",
+    "category": "glitch"
+  },
+  {
+    "id": "cube_flip",
+    "name": "Cube Flip",
+    "category": "stylized"
+  },
+  {
+    "id": "prism_wipe",
+    "name": "Prism Wipe",
+    "category": "stylized"
+  },
+  {
+    "id": "twirl_transition",
+    "name": "Twirl",
+    "category": "distortion"
+  },
+  {
+    "id": "spherize_transition",
+    "name": "Spherize",
+    "category": "distortion"
+  },
+  {
+    "id": "luma_fade",
+    "name": "Luma Fade",
+    "category": "cinematic"
+  },
+  {
+    "id": "lens_flare_wipe",
+    "name": "Lens Flare Wipe",
+    "category": "cinematic"
+  },
+  {
+    "id": "cross_zoom_swirl",
+    "name": "Cross-Zoom Swirl",
+    "category": "cinematic"
+  },
+  {
+    "id": "advanced_mosaic",
+    "name": "Advanced Mosaic",
+    "category": "distortion"
+  },
+  {
+    "id": "block_dissolve",
+    "name": "Block Dissolve",
+    "category": "liquid"
+  },
+  {
+    "id": "book_flip",
+    "name": "Book Flip",
+    "category": "stylized"
+  },
+  {
+    "id": "bounce",
+    "name": "Bounce",
+    "category": "distortion"
+  },
+  {
+    "id": "bow_tie_horizontal",
+    "name": "Bow Tie Horizontal",
+    "category": "basic"
+  },
+  {
+    "id": "bow_tie_vertical",
+    "name": "Bow Tie Vertical",
+    "category": "basic"
+  },
+  {
+    "id": "bow_tie_with_parameter",
+    "name": "Bow Tie With Parameter",
+    "category": "basic"
+  },
+  {
+    "id": "box",
+    "name": "Box",
+    "category": "geometric"
+  },
+  {
+    "id": "butterfly_wave_scrawler",
+    "name": "Butterfly Wave Scrawler",
+    "category": "liquid"
+  },
+  {
+    "id": "circle_crop",
+    "name": "Circle Crop",
+    "category": "basic"
+  },
+  {
+    "id": "colour_distance",
+    "name": "Colour Distance",
+    "category": "cinematic"
+  },
+  {
+    "id": "crazy_parametric_fun",
+    "name": "Crazy Parametric Fun",
+    "category": "basic"
+  },
+  {
+    "id": "defocus_blur",
+    "name": "Defocus Blur",
+    "category": "distortion"
+  },
+  {
+    "id": "directional",
+    "name": "Directional",
+    "category": "geometric"
+  },
+  {
+    "id": "directional_scaled",
+    "name": "Directional Scaled",
+    "category": "geometric"
+  },
+  {
+    "id": "doom_screen_transition",
+    "name": "Doom Screen Transition",
+    "category": "geometric"
+  },
+  {
+    "id": "dreamy",
+    "name": "Dreamy",
+    "category": "cinematic"
+  },
+  {
+    "id": "dreamy_zoom",
+    "name": "Dreamy Zoom",
+    "category": "distortion"
+  },
+  {
+    "id": "drop_zone_flicker",
+    "name": "Drop Zone Flicker",
+    "category": "basic"
+  },
+  {
+    "id": "edge_transition",
+    "name": "Edge Transition",
+    "category": "basic"
+  },
+  {
+    "id": "film_burn",
+    "name": "Film Burn",
+    "category": "cinematic"
+  },
+  {
+    "id": "fold",
+    "name": "Fold",
+    "category": "stylized"
+  },
+  {
+    "id": "glitch_displace",
+    "name": "Glitch Displace",
+    "category": "glitch"
+  },
+  {
+    "id": "glitch_memories",
+    "name": "Glitch Memories",
+    "category": "glitch"
+  },
+  {
+    "id": "grid_flip",
+    "name": "Grid Flip",
+    "category": "geometric"
+  },
+  {
+    "id": "hs_vfade",
+    "name": "Hs Vfade",
+    "category": "basic"
+  },
+  {
+    "id": "horizontal_close",
+    "name": "Horizontal Close",
+    "category": "basic"
+  },
+  {
+    "id": "horizontal_open",
+    "name": "Horizontal Open",
+    "category": "basic"
+  },
+  {
+    "id": "inverted_page_curl",
+    "name": "Inverted Page Curl",
+    "category": "stylized"
+  },
+  {
+    "id": "left_right",
+    "name": "Left Right",
+    "category": "basic"
+  },
+  {
+    "id": "linear_blur",
+    "name": "Linear Blur",
+    "category": "distortion"
+  },
+  {
+    "id": "mosaic",
+    "name": "Mosaic",
+    "category": "distortion"
+  },
+  {
+    "id": "overexposure",
+    "name": "Overexposure",
+    "category": "cinematic"
+  },
+  {
+    "id": "polka_dots_curtain",
+    "name": "Polka Dots Curtain",
+    "category": "geometric"
+  },
+  {
+    "id": "puzzle_right",
+    "name": "Puzzle Right",
+    "category": "geometric"
+  },
+  {
+    "id": "radial",
+    "name": "Radial",
+    "category": "basic"
+  },
+  {
+    "id": "rectangle",
+    "name": "Rectangle",
+    "category": "geometric"
+  },
+  {
+    "id": "rectangle_crop",
+    "name": "Rectangle Crop",
+    "category": "geometric"
+  },
+  {
+    "id": "revolve_left",
+    "name": "Revolve Left",
+    "category": "stylized"
+  },
+  {
+    "id": "rolls",
+    "name": "Rolls",
+    "category": "stylized"
+  },
+  {
+    "id": "rotate_scale_vanish",
+    "name": "Rotate Scale Vanish",
+    "category": "basic"
+  },
+  {
+    "id": "simple_flip",
+    "name": "Simple Flip",
+    "category": "stylized"
+  },
+  {
+    "id": "simple_zoom",
+    "name": "Simple Zoom",
+    "category": "distortion"
+  },
+  {
+    "id": "simple_zoom_out",
+    "name": "Simple Zoom Out",
+    "category": "distortion"
+  },
+  {
+    "id": "slides",
+    "name": "Slides",
+    "category": "stylized"
+  },
+  {
+    "id": "star_wipe",
+    "name": "Star Wipe",
+    "category": "geometric"
+  },
+  {
+    "id": "static_fade",
+    "name": "Static Fade",
+    "category": "glitch"
+  },
+  {
+    "id": "stereo_viewer",
+    "name": "Stereo Viewer",
+    "category": "distortion"
+  },
+  {
+    "id": "strip_datamosh_glitch",
+    "name": "Strip Datamosh Glitch",
+    "category": "glitch"
+  },
+  {
+    "id": "swirl",
+    "name": "Swirl",
+    "category": "distortion"
+  },
+  {
+    "id": "tv_static",
+    "name": "Tv Static",
+    "category": "glitch"
+  },
+  {
+    "id": "tiles_wave",
+    "name": "Tiles Wave",
+    "category": "liquid"
+  },
+  {
+    "id": "top_bottom",
+    "name": "Top Bottom",
+    "category": "basic"
+  },
+  {
+    "id": "vertical_close",
+    "name": "Vertical Close",
+    "category": "basic"
+  },
+  {
+    "id": "vertical_open",
+    "name": "Vertical Open",
+    "category": "basic"
+  },
+  {
+    "id": "water_drop",
+    "name": "Water Drop",
+    "category": "liquid"
+  },
+  {
+    "id": "zoom_in_circles",
+    "name": "Zoom In Circles",
+    "category": "distortion"
+  },
+  {
+    "id": "zoom_left_wipe",
+    "name": "Zoom Left Wipe",
+    "category": "distortion"
+  },
+  {
+    "id": "zoom_rigth_wipe",
+    "name": "Zoom Rigth Wipe",
+    "category": "distortion"
+  },
+  {
+    "id": "angular",
+    "name": "Angular",
+    "category": "basic"
+  },
+  {
+    "id": "burn",
+    "name": "Burn",
+    "category": "liquid"
+  },
+  {
+    "id": "burn0",
+    "name": "Burn0",
+    "category": "liquid"
+  },
+  {
+    "id": "cannabisleaf",
+    "name": "Cannabisleaf",
+    "category": "basic"
+  },
+  {
+    "id": "chessboard",
+    "name": "Chessboard",
+    "category": "geometric"
+  },
+  {
+    "id": "circle",
+    "name": "Circle",
+    "category": "basic"
+  },
+  {
+    "id": "circleopen",
+    "name": "Circleopen",
+    "category": "basic"
+  },
+  {
+    "id": "colorphase",
+    "name": "Colorphase",
+    "category": "cinematic"
+  },
+  {
+    "id": "coord_from_in",
+    "name": "Coord From In",
+    "category": "basic"
+  },
+  {
+    "id": "crosshatch",
+    "name": "Crosshatch",
+    "category": "geometric"
+  },
+  {
+    "id": "crosswarp",
+    "name": "Crosswarp",
+    "category": "geometric"
+  },
+  {
+    "id": "directional_easing",
+    "name": "Directional Easing",
+    "category": "geometric"
+  },
+  {
+    "id": "directionalwarp",
+    "name": "Directionalwarp",
+    "category": "geometric"
+  },
+  {
+    "id": "directionalwipe",
+    "name": "Directionalwipe",
+    "category": "geometric"
+  },
+  {
+    "id": "dissolve",
+    "name": "Dissolve",
+    "category": "liquid"
+  },
+  {
+    "id": "doorway",
+    "name": "Doorway",
+    "category": "stylized"
+  },
+  {
+    "id": "fade",
+    "name": "Fade",
+    "category": "basic"
+  },
+  {
+    "id": "fadecolor",
+    "name": "Fadecolor",
+    "category": "cinematic"
+  },
+  {
+    "id": "fadegrayscale",
+    "name": "Fadegrayscale",
+    "category": "cinematic"
+  },
+  {
+    "id": "flyeye",
+    "name": "Flyeye",
+    "category": "distortion"
+  },
+  {
+    "id": "fragment",
+    "name": "Fragment",
+    "category": "basic"
+  },
+  {
+    "id": "heart",
+    "name": "Heart",
+    "category": "basic"
+  },
+  {
+    "id": "hexagonalize",
+    "name": "Hexagonalize",
+    "category": "geometric"
+  },
+  {
+    "id": "luminance_melt",
+    "name": "Luminance Melt",
+    "category": "liquid"
+  },
+  {
+    "id": "morph",
+    "name": "Morph",
+    "category": "distortion"
+  },
+  {
+    "id": "mosaic_transition",
+    "name": "Mosaic Transition",
+    "category": "distortion"
+  },
+  {
+    "id": "multiply_blend",
+    "name": "Multiply Blend",
+    "category": "basic"
+  },
+  {
+    "id": "old_tv_lost_signal",
+    "name": "Old Tv Lost Signal",
+    "category": "glitch"
+  },
+  {
+    "id": "parametric_glitch",
+    "name": "Parametric Glitch",
+    "category": "glitch"
+  },
+  {
+    "id": "perlin",
+    "name": "Perlin",
+    "category": "liquid"
+  },
+  {
+    "id": "pinwheel",
+    "name": "Pinwheel",
+    "category": "distortion"
+  },
+  {
+    "id": "polar_function",
+    "name": "Polar Function",
+    "category": "distortion"
+  },
+  {
+    "id": "power_kaleido",
+    "name": "Power Kaleido",
+    "category": "distortion"
+  },
+  {
+    "id": "random_noisex",
+    "name": "Random Noisex",
+    "category": "glitch"
+  },
+  {
+    "id": "randomsquares",
+    "name": "Randomsquares",
+    "category": "geometric"
+  },
+  {
+    "id": "ripple",
+    "name": "Ripple",
+    "category": "liquid"
+  },
+  {
+    "id": "rotate_transition",
+    "name": "Rotate Transition",
+    "category": "basic"
+  },
+  {
+    "id": "rotate_scale_fade",
+    "name": "Rotate Scale Fade",
+    "category": "basic"
+  },
+  {
+    "id": "scale_in",
+    "name": "Scale In",
+    "category": "basic"
+  },
+  {
+    "id": "split_slide_in_horizontal",
+    "name": "Split Slide In Horizontal",
+    "category": "stylized"
+  },
+  {
+    "id": "split_slide_in_out_horizontal",
+    "name": "Split Slide In Out Horizontal",
+    "category": "stylized"
+  },
+  {
+    "id": "split_slide_in_out_vertical",
+    "name": "Split Slide In Out Vertical",
+    "category": "stylized"
+  },
+  {
+    "id": "split_slide_in_vertical",
+    "name": "Split Slide In Vertical",
+    "category": "stylized"
+  },
+  {
+    "id": "split_slide_out_horizontal",
+    "name": "Split Slide Out Horizontal",
+    "category": "stylized"
+  },
+  {
+    "id": "split_slide_out_vertical",
+    "name": "Split Slide Out Vertical",
+    "category": "stylized"
+  },
+  {
+    "id": "squareswire",
+    "name": "Squareswire",
+    "category": "geometric"
+  },
+  {
+    "id": "squeeze",
+    "name": "Squeeze",
+    "category": "basic"
+  },
+  {
+    "id": "static_wipe",
+    "name": "Static Wipe",
+    "category": "glitch"
+  },
+  {
+    "id": "swap",
+    "name": "Swap",
+    "category": "basic"
+  },
+  {
+    "id": "tangent_motion_blur",
+    "name": "Tangent Motion Blur",
+    "category": "distortion"
+  },
+  {
+    "id": "undulating_burn_out",
+    "name": "Undulating Burn Out",
+    "category": "liquid"
+  },
+  {
+    "id": "wind",
+    "name": "Wind",
+    "category": "basic"
+  },
+  {
+    "id": "windowblinds",
+    "name": "Windowblinds",
+    "category": "geometric"
+  },
+  {
+    "id": "windowslice",
+    "name": "Windowslice",
+    "category": "geometric"
+  },
+  {
+    "id": "x_axis_translation",
+    "name": "X Axis Translation",
+    "category": "basic"
+  },
+  {
+    "id": "zoom_in_out",
+    "name": "Zoom In Out",
+    "category": "distortion"
+  }
+]

@@ -7,7 +7,7 @@
 #include "core/sources/NdiSource.h"
 #include "core/sources/ScreenCapturePersist.h"
 #include "core/sources/ScreenSource.h"
-#include "core/sources/SlideshowSource.h"
+#include "core/render/TransitionShader.h"
 
 #include <QCameraDevice>
 #include <QMediaDevices>
@@ -61,9 +61,12 @@ double ClipEditTools::mediaDuration(const QString &path) const
     return info.ok ? double(info.durationUs) / 1e6 : 0.0;
 }
 
-QStringList ClipEditTools::slideshowEffects() const
+QVariantList ClipEditTools::slideshowTransitions() const
 {
-    return SlideshowSource::effectNames();
+    QVariantList out{QVariantMap{{"id", QString()}, {"name", tr("None (hard cut)")}}};
+    for (const TransitionInfo &t : TransitionCatalog::all())
+        out.append(QVariantMap{{"id", t.id}, {"name", t.name}});
+    return out;
 }
 
 QVariantList ClipEditTools::cameraDevices() const

@@ -25,7 +25,14 @@ public:
     int    currentModeIndex()    const { return m_modeIndex; }
     double currentDurationSecs() const { return m_durationSecs; }
     bool   isRunning()           const { return m_animating || m_waitingForOut; }
+    /// Display names, parallel to modeIds().
     QStringList transitionModeNames() const;
+    /// Mode index -> persisted id: "crossfade", "cut", then the rest of TransitionCatalog.
+    static const QStringList &modeIds();
+    /// Out-of-range indices map to "crossfade".
+    static QString modeId(int index);
+    /// Unknown ids map to 0 (crossfade).
+    static int modeIndex(const QString &id);
 
     /// Manual fader move (clamped to 0..100); cancels any running sweep. Reaching 100 commits a take.
     void setFaderValue(int value);

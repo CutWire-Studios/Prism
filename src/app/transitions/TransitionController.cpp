@@ -111,24 +111,31 @@ void TransitionController::setFaderValue(int value) {
     emitRunningIfChanged();
 }
 
+const QStringList &TransitionController::modeIds() {
+    static const QStringList ids = [] {
+        QStringList out{QStringLiteral("crossfade"), QString::fromLatin1(Compositor::kCutTransition)};
+        for (const TransitionInfo &t : TransitionCatalog::all())
+            if (t.id != out.first())
+                out.append(t.id);
+        return out;
+    }();
+    return ids;
+}
+
+QString TransitionController::modeId(int index) {
+    const QStringList &ids = modeIds();
+    return index >= 0 && index < ids.size() ? ids.at(index) : ids.first();
+}
+
+int TransitionController::modeIndex(const QString &id) {
+    return std::max(0, int(modeIds().indexOf(id)));
+}
+
 void TransitionController::setTransitionModeIndex(int index) {
-    static const Compositor::TransitionMode modes[] = {
-        Compositor::TransitionMode::Crossfade, Compositor::TransitionMode::Cut,
-        Compositor::TransitionMode::WipeLeft, Compositor::TransitionMode::WipeRight,
-        Compositor::TransitionMode::WipeUp, Compositor::TransitionMode::WipeDown,
-        Compositor::TransitionMode::SlideLeft, Compositor::TransitionMode::SlideRight,
-        Compositor::TransitionMode::SlideUp, Compositor::TransitionMode::SlideDown,
-        Compositor::TransitionMode::DipToBlack, Compositor::TransitionMode::DipToWhite,
-        Compositor::TransitionMode::Additive, Compositor::TransitionMode::CrossZoom,
-        Compositor::TransitionMode::SplitDoor, Compositor::TransitionMode::SplitDoorVert,
-        Compositor::TransitionMode::VortexSpin, Compositor::TransitionMode::SplitQuadrants,
-        Compositor::TransitionMode::Gallery3D, Compositor::TransitionMode::Cube3D,
-        Compositor::TransitionMode::Flip3D
-    };
-    if (index < 0 || index >= 21 || index == m_modeIndex)
+    if (index < 0 || index >= modeIds().size() || index == m_modeIndex)
         return;
     m_modeIndex = index;
-    m_compositor->setTransitionMode(modes[index]);
+    m_compositor->setTransitionId(modeId(index));
     emit modeChanged(index);
 }
 
@@ -141,16 +148,11 @@ void TransitionController::setTransitionDuration(double secs) {
 }
 
 QStringList TransitionController::transitionModeNames() const {
-    return {
-        tr("Crossfade"), tr("Cut"),
-        tr("Wipe ←"), tr("Wipe →"), tr("Wipe ↑"), tr("Wipe ↓"),
-        tr("Slide ←"), tr("Slide →"), tr("Slide ↑"), tr("Slide ↓"),
-        tr("Dip to Black"), tr("Dip to White"),
-        tr("Additive Glow"), tr("Cross Zoom"),
-        tr("Split Door (H)"), tr("Split Door (V)"),
-        tr("Vortex Spin"), tr("Split 4-Corner"),
-        tr("3D Gallery Fly"), tr("3D Cube"), tr("3D Flip")
-    };
+    QStringList names{tr("Crossfade"), tr("Cut")};
+    for (const TransitionInfo &t : TransitionCatalog::all())
+        if (t.id != modeIds().first())
+            names.append(t.name);
+    return names;
 }
 
 void TransitionController::startAfterOut(std::function<void()> transition) {
@@ -173,7 +175,7 @@ void TransitionController::startAfterOut(std::function<void()> transition) {
 void TransitionController::autoTransition() {
     if (m_waitingForOut || m_animating || stagingEmpty())
         return;
-    if (m_modeIndex == 1) {
+    if (modeId(m_modeIndex) == QLatin1String(Compositor::kCutTransition)) {
         cutTransition();
         return;
     }

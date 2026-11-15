@@ -1,18 +1,19 @@
 #include "app/show/Scene.h"
 
 #include "app/graph/GraphRuntime.h"
+#include "app/transitions/TransitionController.h"
 #include "core/graph/ClipGraph.h"
 #include "core/graph/ClipGraphModels.h"
 
 QJsonObject TransitionSpec::toJson() const
 {
-    return {{QStringLiteral("mode"), mode}, {QStringLiteral("durationMs"), durationMs}};
+    return {{QStringLiteral("mode"), TransitionController::modeId(mode)}, {QStringLiteral("durationMs"), durationMs}};
 }
 
 TransitionSpec TransitionSpec::fromJson(const QJsonObject &o)
 {
     TransitionSpec s;
-    s.mode = o.value(QStringLiteral("mode")).toInt(0);
+    s.mode = TransitionController::modeIndex(o.value(QStringLiteral("mode")).toString());
     s.durationMs = o.value(QStringLiteral("durationMs")).toInt(1000);
     return s;
 }

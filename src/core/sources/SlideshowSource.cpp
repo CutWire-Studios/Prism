@@ -2,42 +2,14 @@
 #include "core/media/StillImage.h"
 #include "core/sources/ImageSource.h"
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
 #include <QOpenGLFramebufferObject>
-#include <QOpenGLShaderProgram>
 #include <QOpenGLFunctions>
 #include <QImageReader>
 #include <QSurfaceFormat>
 #include <QDebug>
-
-static const char *kVertexShader =
-    "attribute vec2 position;\n"
-    "varying vec2 v_uv;\n"
-    "void main() {\n"
-    "  v_uv = vec2(position.x * 0.5 + 0.5, 1.0 - (position.y * 0.5 + 0.5));\n"
-    // Flip Y in clip space so the FBO's texel row 0 holds the image's top row,
-    // matching VideoWidget's top-row-first texture convention when the FBO
-    // texture is sampled directly (no CPU readback/flip).
-    "  gl_Position = vec4(position.x, -position.y, 0.0, 1.0);\n"
-    "}\n";
-
-static const char *kFragmentHeader =
-    "#ifdef GL_ES\n"
-    "precision mediump float;\n"
-    "#endif\n"
-    "varying vec2 v_uv;\n"
-    "uniform sampler2D u_from;\n"
-    "uniform sampler2D u_to;\n"
-    "uniform float u_progress;\n"
-    "uniform float u_ratio;\n"
-    "vec4 getFromColor(vec2 uv) { return texture2D(u_from, uv); }\n"
-    "vec4 getToColor(vec2 uv) { return texture2D(u_to, uv); }\n";
-
-static const char *kFragmentFooter =
-    "\nvoid main() { gl_FragColor = transition(v_uv); }\n";
 
 // Cap the slideshow working resolution. Native camera images (e.g. 6720×4480)
 // offer no visual benefit on screen but make every transition frame do a huge
@@ -58,41 +30,11 @@ SlideshowSource::~SlideshowSource() {
     destroyGL();
 }
 
-void SlideshowSource::setEffect(Effect e) {
-    if (m_effect == e) return;
-    m_effect = e;
-    if (m_transitioning && e == Effect::None)
+void SlideshowSource::setTransition(const QString &id) {
+    if (m_transition == id) return;
+    m_transition = id;
+    if (m_transitioning && id.isEmpty())
         m_transitioning = false;
-}
-
-QStringList SlideshowSource::effectNames() {
-    return {
-        "None (hard cut)",
-        "Cube 3D",
-        "Flip 3D",
-        "Page Curl",
-        "Doorway",
-        "Cross Zoom",
-        "Ripple",
-        "Glitch",
-        "Mosaic Flip",
-        "Swirl",
-    };
-}
-
-QString SlideshowSource::effectShaderPath(Effect effect) {
-    switch (effect) {
-    case Effect::Cube3D:     return ":/shaders/slideshow/cube.glsl";
-    case Effect::Flip3D:     return ":/shaders/slideshow/flip.glsl";
-    case Effect::PageCurl:   return ":/shaders/slideshow/pagecurl.glsl";
-    case Effect::Doorway:    return ":/shaders/slideshow/doorway.glsl";
-    case Effect::CrossZoom:  return ":/shaders/slideshow/crosszoom.glsl";
-    case Effect::Ripple:     return ":/shaders/slideshow/ripple.glsl";
-    case Effect::Glitch:     return ":/shaders/slideshow/glitch.glsl";
-    case Effect::MosaicFlip: return ":/shaders/slideshow/mosaicflip.glsl";
-    case Effect::Swirl:      return ":/shaders/slideshow/swirl.glsl";
-    default:                 return {};
-    }
 }
 
 bool SlideshowSource::loadFolder(const QString &folderPath, int intervalMs) {
@@ -198,18 +140,10 @@ bool SlideshowSource::initGL() {
     }
 
     auto *f = m_context->functions();
-    f->glGenBuffers(1, &m_vbo);
-    f->glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
-    static const float quad[] = { -1.f,-1.f, 1.f,-1.f, -1.f,1.f, 1.f,1.f };
-    f->glBufferData(GL_ARRAY_BUFFER, sizeof(quad), quad, GL_STATIC_DRAW);
-    f->glBindBuffer(GL_ARRAY_BUFFER, 0);
-
     f->glGenTextures(1, &m_texFrom);
     f->glGenTextures(1, &m_texTo);
 
     m_glInitialized = true;
-    m_compiled = false;
-    m_compiledEffect = Effect::None;
 
     m_context->doneCurrent();
     return true;
@@ -219,10 +153,7 @@ void SlideshowSource::destroyGL() {
     if (!m_glInitialized) return;
     m_context->makeCurrent(m_surface);
     auto *f = m_context->functions();
-    if (m_vbo) {
-        f->glDeleteBuffers(1, &m_vbo);
-        m_vbo = 0;
-    }
+    m_shader.releaseGL();
     if (m_texFrom) {
         f->glDeleteTextures(1, &m_texFrom);
         m_texFrom = 0;
@@ -231,52 +162,11 @@ void SlideshowSource::destroyGL() {
         f->glDeleteTextures(1, &m_texTo);
         m_texTo = 0;
     }
-    delete m_program; m_program = nullptr;
     delete m_fbo;     m_fbo     = nullptr;
     m_context->doneCurrent();
     delete m_context; m_context = nullptr;
     delete m_surface; m_surface = nullptr;
     m_glInitialized = false;
-    m_compiled = false;
-}
-
-bool SlideshowSource::compileEffect(Effect effect) {
-    if (effect == Effect::None) return false;
-    if (m_compiled && m_compiledEffect == effect) return true;
-
-    const QString path = effectShaderPath(effect);
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        qWarning() << "SlideshowSource: cannot open shader" << path;
-        m_compiled = false;
-        return false;
-    }
-    const QString body = QString::fromUtf8(file.readAll());
-    const QString fragmentSource = QString(kFragmentHeader) + body + QString(kFragmentFooter);
-
-    delete m_program;
-    m_program = new QOpenGLShaderProgram();
-    m_program->bindAttributeLocation("position", 0);
-
-    if (!m_program->addShaderFromSourceCode(QOpenGLShader::Vertex, kVertexShader)) {
-        qWarning() << "SlideshowSource vertex error:" << m_program->log();
-        m_compiled = false;
-        return false;
-    }
-    if (!m_program->addShaderFromSourceCode(QOpenGLShader::Fragment, fragmentSource)) {
-        qWarning() << "SlideshowSource fragment error:" << m_program->log();
-        m_compiled = false;
-        return false;
-    }
-    if (!m_program->link()) {
-        qWarning() << "SlideshowSource link error:" << m_program->log();
-        m_compiled = false;
-        return false;
-    }
-
-    m_compiled = true;
-    m_compiledEffect = effect;
-    return true;
 }
 
 void SlideshowSource::uploadSlideTexture(unsigned int tex, const QImage &img) {
@@ -298,47 +188,21 @@ void SlideshowSource::uploadSlideTexture(unsigned int tex, const QImage &img) {
     f->glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-void SlideshowSource::renderTransition(float progress) {
-    if (!m_compiled || !m_program) return;
-
+bool SlideshowSource::renderTransition(float progress) {
     auto *f = m_context->functions();
     const int w = m_frameSize.width(), h = m_frameSize.height();
-    const float ratio = h > 0 ? static_cast<float>(w) / h : 1.f;
 
     m_fbo->bind();
     f->glViewport(0, 0, w, h);
     f->glClearColor(0.f, 0.f, 0.f, 1.f);
     f->glClear(GL_COLOR_BUFFER_BIT);
-
-    m_program->bind();
-    m_program->setUniformValue("u_progress", progress);
-    m_program->setUniformValue("u_ratio", ratio);
-    f->glActiveTexture(GL_TEXTURE0);
-    f->glBindTexture(GL_TEXTURE_2D, m_texFrom);
-    m_program->setUniformValue("u_from", 0);
-    f->glActiveTexture(GL_TEXTURE1);
-    f->glBindTexture(GL_TEXTURE_2D, m_texTo);
-    m_program->setUniformValue("u_to", 1);
-    f->glActiveTexture(GL_TEXTURE0);
-
-    f->glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
-    const int posLoc = m_program->attributeLocation("position");
-    if (posLoc >= 0) {
-        f->glEnableVertexAttribArray(static_cast<GLuint>(posLoc));
-        f->glVertexAttribPointer(static_cast<GLuint>(posLoc),
-                                 2, GL_FLOAT, GL_FALSE, 0, nullptr);
-    }
-    f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-    if (posLoc >= 0)
-        f->glDisableVertexAttribArray(static_cast<GLuint>(posLoc));
-    f->glBindBuffer(GL_ARRAY_BUFFER, 0);
-    m_program->release();
-
+    const bool ok = m_shader.render(m_transition, m_texFrom, m_texTo, progress, w, h, false);
     m_fbo->release();
 
     // Flush so the FBO texture is complete before VideoWidget's shared context
     // samples it. No pixel readback — the texture is consumed directly on the GPU.
     f->glFlush();
+    return ok;
 }
 
 // ── MediaSource interface ─────────────────────────────────────────────────────
@@ -352,7 +216,7 @@ const uint8_t *SlideshowSource::frameData() const {
 }
 
 unsigned int SlideshowSource::glTexture() const {
-    if (m_transitioning && m_effect != Effect::None && m_glInitialized && m_fbo)
+    if (m_transitioning && m_glInitialized && m_fbo)
         return m_fbo->texture();
     return 0;
 }
@@ -367,7 +231,7 @@ bool SlideshowSource::nextFrame() {
 
     if (m_paths.size() < 2) return false;
 
-    if (m_transitioning && m_effect != Effect::None) {
+    if (m_transitioning && !m_transition.isEmpty()) {
         if (!m_glInitialized && !initGL()) {
             m_transitioning = false;
             m_fromSlide = QImage();
@@ -376,16 +240,12 @@ bool SlideshowSource::nextFrame() {
         }
 
         m_context->makeCurrent(m_surface);
-        if (m_compiledEffect != m_effect)
-            compileEffect(m_effect);
-
         const float progress = qMin(1.0f,
             static_cast<float>(m_transElapsed.elapsed()) / qMax(1, m_transitionMs));
-        if (m_compiled)
-            renderTransition(progress);
+        const bool rendered = renderTransition(progress);
         m_context->doneCurrent();
 
-        if (progress >= 1.0f) {
+        if (progress >= 1.0f || !rendered) {
             m_transitioning = false;
             m_currentSlide = std::move(m_toSlide);
             m_fromSlide = QImage();
@@ -398,7 +258,7 @@ bool SlideshowSource::nextFrame() {
         m_current = (m_current + 1) % m_paths.size();
         m_elapsed.restart();
 
-        if (m_effect != Effect::None) {
+        if (!m_transition.isEmpty()) {
             m_fromSlide = loadSlideImage(m_paths[m_prevIndex]);
             m_toSlide = loadSlideImage(m_paths[m_current]);
             if (m_fromSlide.isNull() || m_toSlide.isNull()) {
@@ -416,19 +276,15 @@ bool SlideshowSource::nextFrame() {
             }
 
             m_context->makeCurrent(m_surface);
-            if (!compileEffect(m_effect)) {
-                m_context->doneCurrent();
-                m_transitioning = false;
-                m_currentSlide = std::move(m_toSlide);
-                m_fromSlide = QImage();
-                return true;
-            }
             uploadSlideTexture(m_texFrom, m_fromSlide);
             uploadSlideTexture(m_texTo, m_toSlide);
-            m_transitioning = true;
+            m_transitioning = renderTransition(0.f);
             m_transElapsed.start();
-            renderTransition(0.f);
             m_context->doneCurrent();
+            if (!m_transitioning) {
+                m_currentSlide = std::move(m_toSlide);
+                m_fromSlide = QImage();
+            }
             return true;
         }
 

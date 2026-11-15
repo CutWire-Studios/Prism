@@ -27,7 +27,8 @@ public:
     Q_INVOKABLE quint64 referenceInput(quint64 processId) const;
 
     Q_INVOKABLE double mediaDuration(const QString &path) const;
-    Q_INVOKABLE QStringList slideshowEffects() const;
+    /// [{id, name}], first entry {"", "None (hard cut)"}.
+    Q_INVOKABLE QVariantList slideshowTransitions() const;
 
     /// [{id, label, index, isDefault}], default camera first.
     Q_INVOKABLE QVariantList cameraDevices() const;

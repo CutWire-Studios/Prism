@@ -392,6 +392,7 @@ set(SOURCES
     src/core/render/SkiaPath.cpp
     src/core/render/SkiaRender.cpp
     src/core/render/Compositor.cpp
+    src/core/render/TransitionShader.cpp
     src/core/render/SkiaRuntime.cpp
     src/core/render/SkiaShading.cpp
     src/core/render/SkiaShapePainter.cpp
@@ -411,7 +412,6 @@ set(SOURCES
     src/core/webrtc/FirewallUtils.cpp
     src/core/webrtc/WebRtcManager.cpp
     src/core/sources/WebRtcSource.cpp
-    src/app/transitions/Transition.cpp
     src/core/graph/ClipGraph.cpp
     src/core/graph/ClipGraphModels.cpp
     src/app/graph/GraphRuntime.cpp
@@ -599,7 +599,7 @@ set(HEADERS
     include/core/webrtc/WebRtcManager.h
     include/core/sources/WebRtcSource.h
     include/core/render/Compositor.h
-    include/app/transitions/Transition.h
+    include/core/render/TransitionShader.h
     include/core/graph/ClipGraph.h
     include/core/graph/ClipGraphModels.h
     include/app/graph/GraphRuntime.h

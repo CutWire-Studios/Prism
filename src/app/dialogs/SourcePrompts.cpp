@@ -115,7 +115,6 @@ quint64 SourcePrompts::addSlideshow(const QString &folder, int intervalSeconds)
     desc.path = folder;
     desc.displayName = QFileInfo(folder).fileName();
     desc.slideshowIntervalMs = qBound(1, intervalSeconds, 60) * 1000;
-    desc.slideshowEffect = 0;
     desc.slideshowTransitionMs = 800;
     return add(desc, thumb);
 }

@@ -199,7 +199,7 @@ private slots:
                  "source": {"kind": 5, "path": "", "displayName": "Cam 1", "color": "\u0023ffffffff",
                             "cameraIndex": 0, "screenIndex": 0, "windowIndex": 0,
                             "captureId": "", "slideshowIntervalMs": 3000,
-                            "slideshowEffect": 0, "slideshowTransitionMs": 800,
+                            "slideshowTransition": "", "slideshowTransitionMs": 800,
                             "canvasWidth": 1280, "canvasHeight": 720, "canvasFill": 0,
                             "shaderCode": "", "preset": "", "obsSceneName": "", "textTemplate": "",
                             "textStyle": "", "shapeStyle": "", "svgTemplateId": "",
