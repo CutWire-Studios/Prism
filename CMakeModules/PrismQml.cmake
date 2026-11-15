@@ -115,6 +115,12 @@ qt_add_qml_module(prism_qml
         src/app/bin/MediaThumbnailProvider.cpp
         include/app/bin/MediaBinModel.h
         src/app/bin/MediaBinModel.cpp
+        include/app/take/TakeRecorder.h
+        src/app/take/TakeRecorder.cpp
+        include/app/take/TakeModel.h
+        src/app/take/TakeModel.cpp
+        include/app/take/RecordPreviewItem.h
+        src/app/take/RecordPreviewItem.cpp
     QML_FILES
         ${PRISM_QML_FILES}
     RESOURCES
@@ -124,6 +130,7 @@ qt_add_qml_module(prism_qml
         resources/themes/frost.json
         resources/themes/theme.schema.json
         resources/workspaces/live.json
+        resources/workspaces/record.json
         resources/fonts/InterUI-Regular.ttf
         resources/fonts/InterUI-Medium.ttf
         resources/fonts/InterUI-SemiBold.ttf
@@ -143,6 +150,7 @@ target_include_directories(prism_qml PRIVATE
     include/app/dialogs
     include/app/nodes
     include/app/bin
+    include/app/take
     include/app
 )
 

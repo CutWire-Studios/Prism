@@ -15,7 +15,10 @@ namespace {
 constexpr auto kListKey = "ui/workspaces/list";
 constexpr auto kActiveKey = "ui/workspaces/active";
 constexpr auto kDefaultId = "live";
-constexpr auto kPresetPath = ":/qt/qml/Prism/resources/workspaces/live.json";
+constexpr const char *kPresetPaths[] = {
+    ":/qt/qml/Prism/resources/workspaces/live.json",
+    ":/qt/qml/Prism/resources/workspaces/record.json",
+};
 
 struct PanelType
 {
@@ -34,6 +37,10 @@ const PanelType kPanelTypes[] = {
     {"outputs", QT_TRANSLATE_NOOP("WorkspaceStore", "Outputs")},
     {"scenes", QT_TRANSLATE_NOOP("WorkspaceStore", "Scenes")},
     {"globals", QT_TRANSLATE_NOOP("WorkspaceStore", "Globals")},
+    {"capture", QT_TRANSLATE_NOOP("WorkspaceStore", "Capture")},
+    {"recordPreview", QT_TRANSLATE_NOOP("WorkspaceStore", "Record Preview")},
+    {"takes", QT_TRANSLATE_NOOP("WorkspaceStore", "Takes")},
+    {"permissions", QT_TRANSLATE_NOOP("WorkspaceStore", "Permissions")},
 };
 
 bool isKnownType(const QString &type)
@@ -235,15 +242,28 @@ WorkspaceStore::WorkspaceStore(QObject *parent)
 
 void WorkspaceStore::loadPresets()
 {
-    QFile file{QLatin1String(kPresetPath)};
-    if (!file.open(QIODevice::ReadOnly))
-        return;
-    QVariantMap ws = normalizedWorkspace(parseJson(file.readAll()));
-    if (ws.value(QStringLiteral("id")).toString().isEmpty() || !validate(ws).isEmpty())
-        return;
-    ws[QStringLiteral("builtin")] = true;
-    m_presets.insert(ws.value(QStringLiteral("id")).toString(), ws);
-    m_presetOrder << ws.value(QStringLiteral("id")).toString();
+    QList<QVariantMap> loaded;
+    for (const char *path : kPresetPaths) {
+        QFile file{QLatin1String(path)};
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        QVariantMap ws = normalizedWorkspace(parseJson(file.readAll()));
+        const QString id = ws.value(QStringLiteral("id")).toString();
+        if (id.isEmpty() || !validate(ws).isEmpty())
+            continue;
+        ws[QStringLiteral("builtin")] = true;
+        loaded << ws;
+    }
+    std::stable_sort(loaded.begin(), loaded.end(), [](const QVariantMap &a, const QVariantMap &b) {
+        return a.value(QStringLiteral("order")).toInt() < b.value(QStringLiteral("order")).toInt();
+    });
+    for (const QVariantMap &ws : std::as_const(loaded)) {
+        const QString id = ws.value(QStringLiteral("id")).toString();
+        if (m_presets.contains(id))
+            continue;
+        m_presets.insert(id, ws);
+        m_presetOrder << id;
+    }
 }
 
 void WorkspaceStore::loadUser()

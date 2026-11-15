@@ -12,6 +12,7 @@
 #include <gst/video/video.h>
 #endif
 
+class PortalSession;
 class QScreenCapture;
 class QMediaCaptureSession;
 class QVideoSink;
@@ -73,13 +74,6 @@ signals:
     /// cancelled or the handshake failed.
     void captureConfigured(bool ok, const QString &restoreToken);
 
-#ifdef Q_OS_LINUX
-private slots:
-    void onCreateSessionResponse(uint response, QVariantMap results);
-    void onSelectSourcesResponse(uint response, QVariantMap results);
-    void onStartResponse(uint response, QVariantMap results);
-#endif
-
 #ifndef Q_OS_LINUX
 private slots:
     void onVideoFrameChanged(const QVideoFrame &frame);
@@ -87,16 +81,17 @@ private slots:
 
 private:
 #ifdef Q_OS_LINUX
+    void onPortalConfigured(bool ok, const QString &restoreToken);
     void buildGstPipeline(int fd, uint32_t nodeId);
     void handlePipelineError(const QString &detail);
     static GstFlowReturn onNewSample(GstAppSink *sink, gpointer userData);
     static gboolean onBusMessage(GstBus *bus, GstMessage *msg, gpointer userData);
 
-    enum class State { Idle, CreatingSession, SelectingSources, Starting, Capturing };
+    enum class State { Idle, Pending, Capturing };
     State       m_state       = State::Idle;
     CaptureType m_captureType = CaptureType::Monitor;
 
-    QString m_sessionHandle;
+    PortalSession *m_portal = nullptr;
 
     GstElement *m_pipeline = nullptr;
     GstElement *m_appsink  = nullptr;

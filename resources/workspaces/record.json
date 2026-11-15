@@ -1,0 +1,33 @@
+{
+  "id": "record",
+  "name": "Record",
+  "builtin": true,
+  "order": 1,
+  "windows": [
+    {
+      "id": "main",
+      "root": {
+        "split": "h",
+        "sizes": [0.28, 0.72],
+        "children": [
+          {
+            "split": "v",
+            "sizes": [0.55, 0.45],
+            "children": [
+              { "panels": [ { "type": "capture" } ], "active": 0 },
+              { "panels": [ { "type": "permissions" } ], "active": 0 }
+            ]
+          },
+          {
+            "split": "v",
+            "sizes": [0.68, 0.32],
+            "children": [
+              { "panels": [ { "type": "recordPreview" } ], "active": 0 },
+              { "panels": [ { "type": "takes" } ], "active": 0 }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

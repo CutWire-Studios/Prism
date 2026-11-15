@@ -77,6 +77,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     pkg_check_modules(GSTREAMER_APP REQUIRED gstreamer-app-1.0)
     pkg_check_modules(GSTREAMER_VIDEO REQUIRED gstreamer-video-1.0)
     pkg_check_modules(LIBZIP REQUIRED libzip)
+    pkg_check_modules(PIPEWIRE QUIET IMPORTED_TARGET libpipewire-0.3)
+    pkg_check_modules(LIBEVDEV QUIET IMPORTED_TARGET libevdev)
+    if(NOT TARGET PkgConfig::PIPEWIRE)
+        message(STATUS "libpipewire-0.3 not found - screen recording disabled")
+    endif()
+    if(NOT TARGET PkgConfig::LIBEVDEV)
+        message(STATUS "libevdev not found - click and key recording disabled")
+    endif()
 elseif(WIN32)
     find_package(re2 CONFIG REQUIRED)
     find_package(libzip CONFIG REQUIRED)
@@ -426,7 +434,10 @@ set(SOURCES
     src/app/compose/AutoZoom.cpp
     src/app/compose/SpringCamera.cpp
     src/app/recording/ProgramAudioRecorder.cpp
+    src/app/recording/AudioStemWriter.cpp
     src/app/recording/RecordingOptions.cpp
+    src/core/platform/capture/ScreenCaptureBackend.cpp
+    src/core/platform/capture/CaptureFactory.cpp
     # Extracted helper / controller classes
     src/app/common/ThumbHelper.cpp
     src/app/common/CodeHighlighter.cpp
@@ -455,6 +466,10 @@ set(SOURCES
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     list(APPEND SOURCES
         src/core/sources/ScreenSource_linux.cpp
+        src/core/platform/capture/PortalSession.cpp
+        src/core/platform/capture/PortalScreenBackend.cpp
+        src/core/platform/capture/EvdevKeymap.cpp
+        src/core/platform/capture/EvdevTelemetry.cpp
         src/core/media/AudioLoopbackCapture_gst_linux.cpp
         src/app/output/VirtualCameraProgramSink_linux.cpp)
 elseif(WIN32)
@@ -473,6 +488,10 @@ else()
     list(APPEND SOURCES
         src/core/sources/ScreenSource_qt.cpp
         src/app/output/VirtualCameraProgramSink_win.cpp)
+endif()
+
+if(TARGET PkgConfig::PIPEWIRE)
+    list(APPEND SOURCES src/core/platform/capture/PipeWireStream.cpp)
 endif()
 
 if(PRISM_HAVE_SEGMENTATION)
@@ -577,7 +596,10 @@ set(HEADERS
     include/app/compose/AutoZoom.h
     include/app/compose/SpringCamera.h
     include/app/recording/ProgramAudioRecorder.h
+    include/app/recording/AudioStemWriter.h
     include/app/recording/RecordingOptions.h
+    include/core/platform/capture/ScreenCaptureBackend.h
+    include/core/platform/capture/InputTelemetry.h
     include/app/output/ProgramOutputSink.h
     # Extracted helper / controller headers
     include/app/common/ThumbHelper.h
@@ -738,6 +760,20 @@ target_link_libraries(prism_core PUBLIC
     prism_juce_headers
 )
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_sources(prism_core PRIVATE
+        include/core/platform/capture/PortalSession.h
+        include/core/platform/capture/PortalScreenBackend.h
+        include/core/platform/capture/PipeWireStream.h
+        include/core/platform/capture/EvdevKeymap.h
+        include/core/platform/capture/EvdevTelemetry.h)
+    if(TARGET PkgConfig::PIPEWIRE)
+        target_compile_definitions(prism_core PRIVATE PRISM_HAVE_PIPEWIRE)
+        target_link_libraries(prism_core PRIVATE PkgConfig::PIPEWIRE)
+    endif()
+    if(TARGET PkgConfig::LIBEVDEV)
+        target_compile_definitions(prism_core PRIVATE PRISM_HAVE_EVDEV)
+        target_link_libraries(prism_core PRIVATE PkgConfig::LIBEVDEV)
+    endif()
     target_link_libraries(prism_core PUBLIC
         ${CMAKE_DL_LIBS}
         Qt6::DBus

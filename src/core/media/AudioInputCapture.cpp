@@ -1,5 +1,6 @@
 #include "core/media/AudioInputCapture.h"
 #include "core/media/AudioInputMixRegistry.h"
+#include "core/time/MonoClock.h"
 
 #include <QAudioFormat>
 #include <QAudioSource>
@@ -130,6 +131,8 @@ void AudioInputCapture::pullInput() {
         AudioInputMixRegistry::appendPcm(m_targetOutputDeviceId, chunk);
         if (m_programRecordingTap)
             m_programRecordingTap(chunk);
+        if (m_stampedTap)
+            m_stampedTap(chunk, prism::MonoClock::nowNs());
     }
 }
 

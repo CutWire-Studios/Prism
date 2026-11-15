@@ -21,6 +21,10 @@ Item {
     Component { id: outputsC; OutputsPanel {} }
     Component { id: scenesC; ScenesPanel {} }
     Component { id: globalsC; GlobalsPanel {} }
+    Component { id: captureC; CapturePanel {} }
+    Component { id: recordPreviewC; RecordPreviewPanel {} }
+    Component { id: takesC; TakesPanel {} }
+    Component { id: permissionsC; PermissionsPanel {} }
 
     function componentFor(type) {
         switch (type) {
@@ -34,6 +38,10 @@ Item {
         case "outputs": return outputsC
         case "scenes": return scenesC
         case "globals": return globalsC
+        case "capture": return captureC
+        case "recordPreview": return recordPreviewC
+        case "takes": return takesC
+        case "permissions": return permissionsC
         }
         return null
     }

@@ -917,6 +917,101 @@ beat · kick · tempo</source>
     </message>
 </context>
 <context>
+    <name>CapturePanel</name>
+    <message>
+        <source>Record</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Starting in %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Waiting for the screen picker</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen capture is unavailable. See the Permissions panel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display or window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The system asks which display or window to record when you press Record.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Countdown (seconds)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Frame rate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Microphone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>System audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Input</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cursor and clicks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keystrokes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Every key you press is logged with its time, including passwords, while keystrokes are on. The log stays in the take folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clicks and keystrokes are unavailable. See the Permissions panel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CascadeMenu</name>
     <message>
         <source>Search…</source>
@@ -1068,6 +1163,17 @@ beat · kick · tempo</source>
     <name>EditorHeaderSettingsButton</name>
     <message>
         <source>Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>EvdevTelemetry</name>
+    <message>
+        <source>Recording clicks and keystrokes needs read access to /dev/input. Add your user to the &quot;input&quot; group (sudo usermod -aG input $USER), then log out and back in.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This build has no libevdev support, so clicks and keystrokes cannot be recorded.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3758,6 +3864,36 @@ beat · kick · tempo</source>
     </message>
 </context>
 <context>
+    <name>PermissionsPanel</name>
+    <message>
+        <source>Check again</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>PipeWireStream</name>
+    <message>
+        <source>Screen capture stream ended.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The PipeWire connection was lost.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not start the PipeWire loop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not connect to the PipeWire screen capture stream.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not connect to the screen capture stream.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PlaybackSettings</name>
     <message>
         <source>CUDA interop (zero-copy)</source>
@@ -3798,6 +3934,29 @@ beat · kick · tempo</source>
     <name>PolygonOverlay</name>
     <message>
         <source>Click to add points. Right-click a point to remove it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>PortalScreenBackend</name>
+    <message>
+        <source>Screen capture was cancelled or refused by the desktop portal.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This build has no PipeWire support, so screen recording is unavailable.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The xdg-desktop-portal screen cast service was not found. Install xdg-desktop-portal and a backend for your desktop, and make sure PipeWire is running.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This desktop cannot report the cursor separately, so the cursor will not be recorded and cursor effects will be unavailable.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not reach the desktop portal for screen capture.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4186,6 +4345,17 @@ Allow incoming TCP on port(s) %3 until CutWire Prism exits?
     </message>
     <message>
         <source>No matching nodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RecordPreviewPanel</name>
+    <message>
+        <source>Nothing is being captured</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The raw screen appears here while a take is armed or recording</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6164,6 +6334,92 @@ Continue anyway? Your phone may not be able to connect.</source>
     </message>
 </context>
 <context>
+    <name>TakeRecorder</name>
+    <message>
+        <source>Screen capture</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clicks and keystrokes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not create a folder for the take in %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clicks unavailable: no access to input devices.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keystrokes unavailable: no access to input devices.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cursor position unavailable: this desktop does not report the cursor separately.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not start the video encoder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some clicks could not be matched to a cursor position.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Microphone unavailable: the device could not be opened.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>System audio unavailable: the playback device could not be captured.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not write the %1 audio file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No video frames were captured.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n frame(s) were dropped.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>TakesPanel</name>
+    <message>
+        <source>No takes yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recorded takes appear here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n warning(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show in file manager</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move to trash</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>TextEffects</name>
     <message>
         <source>Shine sweep</source>
@@ -6827,6 +7083,20 @@ Continue anyway? Your phone may not be able to connect.</source>
     </message>
 </context>
 <context>
+    <name>UnsupportedInputTelemetry</name>
+    <message>
+        <source>Click and key capture is not available on this platform yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>UnsupportedScreenBackend</name>
+    <message>
+        <source>Screen recording is not available on this platform yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>UpdateChecker</name>
     <message>
         <source>Prism %1 will install when you close Prism.</source>
@@ -7182,6 +7452,22 @@ Continue anyway? Your phone may not be able to connect.</source>
     </message>
     <message>
         <source>Globals</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Capture</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Record Preview</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Takes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Permissions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

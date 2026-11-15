@@ -18,6 +18,9 @@ class QIODevice;
 class AudioLoopbackCapture : public QObject {
 public:
     using PcmTapFn = std::function<void(const QByteArray &)>;
+    /// `endNs` is the MonoClock time the chunk was read, so it ends no later than that (capture
+    /// latency is not subtracted).
+    using StampedPcmTapFn = std::function<void(const QByteArray &, qint64 endNs)>;
 
     explicit AudioLoopbackCapture(QObject *parent = nullptr);
     ~AudioLoopbackCapture() override;
@@ -36,6 +39,7 @@ public:
     void setMuted(bool muted) { m_muted = muted; }
 
     void setProgramRecordingTap(PcmTapFn tap) { m_programRecordingTap = std::move(tap); }
+    void setStampedTap(StampedPcmTapFn tap) { m_stampedTap = std::move(tap); }
 
     void setAnalysisTap(PcmTapFn tap) { m_analysisTap = std::move(tap); }
 
@@ -55,6 +59,7 @@ private:
     int m_volumePercent = 100;
     bool m_muted = false;
     PcmTapFn m_programRecordingTap;
+    StampedPcmTapFn m_stampedTap;
     PcmTapFn m_analysisTap;
     AudioEffectChain m_effectChain;
 #if defined(Q_OS_LINUX)

@@ -1,5 +1,6 @@
 #include "core/media/AudioLoopbackCapture.h"
 #include "core/media/AudioInputMixRegistry.h"
+#include "core/time/MonoClock.h"
 #include "core/media/AudioLoopbackEnumerator.h"
 
 #include <QAudioFormat>
@@ -210,6 +211,8 @@ void AudioLoopbackCapture::pullInput() {
     AudioInputMixRegistry::appendPcm(m_targetOutputDeviceId, chunk);
     if (m_programRecordingTap)
         m_programRecordingTap(chunk);
+    if (m_stampedTap)
+        m_stampedTap(chunk, prism::MonoClock::nowNs());
 }
 
 void AudioLoopbackCapture::applyGain(QByteArray &pcmChunk) const {
