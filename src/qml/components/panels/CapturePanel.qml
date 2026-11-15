@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import Prism
 
@@ -13,6 +14,44 @@ PanelFrame {
     readonly property var micDevices: catalog.inputDevices()
     readonly property var playbackDevices: catalog.playbackDevices()
 
+    property var ndiNames: []
+    property var addChoices: []
+    readonly property var shapes: [
+        { id: "rect", label: qsTr("Rectangle") },
+        { id: "rounded", label: qsTr("Rounded") },
+        { id: "circle", label: qsTr("Circle") }
+    ]
+
+    function refreshChoices() {
+        const out = [{ text: qsTr("Media file…"), act: "file" }]
+        for (const c of TakeRecorder.cameraDevices())
+            out.push({ text: qsTr("Camera: %1").arg(c.label), act: "camera", id: c.id, name: c.label })
+        for (const s of AppController.sceneChoices())
+            out.push({ text: qsTr("Scene: %1").arg(s.name), act: "scene", id: s.id, name: s.name })
+        for (const n of root.ndiNames)
+            out.push({ text: qsTr("NDI: %1").arg(n), act: "ndi", name: n })
+        if (TakeRecorder.ndiAvailable)
+            out.push({ text: qsTr("Scan for NDI sources"), act: "scan" })
+        root.addChoices = out
+    }
+
+    function addChoice(choice) {
+        if (choice.act === "file")
+            fileDialog.open()
+        else if (choice.act === "camera")
+            TakeRecorder.addCameraSource(choice.id, choice.name)
+        else if (choice.act === "scene")
+            TakeRecorder.addSceneSource(choice.id, choice.name)
+        else if (choice.act === "ndi")
+            TakeRecorder.addNdiSource(choice.name)
+        else if (choice.act === "scan")
+            TakeRecorder.discoverNdi()
+    }
+
+    function layoutOf(id) {
+        return TakeRecorder.layout.find(e => e.streamId === id) || ({ shape: "rounded" })
+    }
+
     function fmtElapsed(ms) {
         const s = Math.floor(ms / 1000)
         const pad = n => (n < 10 ? "0" : "") + n
@@ -23,7 +62,24 @@ PanelFrame {
         id: catalog
     }
 
-    Component.onCompleted: TakeRecorder.refreshProbes()
+    FileDialog {
+        id: fileDialog
+        title: qsTr("Add a media file")
+        onAccepted: TakeRecorder.addFileSource(AppController.localPath(selectedFile))
+    }
+
+    Connections {
+        target: TakeRecorder
+        function onNdiDiscovered(names) {
+            root.ndiNames = names
+            root.refreshChoices()
+        }
+    }
+
+    Component.onCompleted: {
+        TakeRecorder.refreshProbes()
+        root.refreshChoices()
+    }
 
     Flickable {
         anchors.fill: parent
@@ -217,6 +273,51 @@ PanelFrame {
                 Layout.fillWidth: true
                 visible: !TakeRecorder.clicksAvailable
                 text: qsTr("Clicks and keystrokes are unavailable. See the Permissions panel.")
+            }
+
+            Rectangle { Layout.fillWidth: true; height: 1; color: Theme.panelBorder }
+
+            ThemedLabel { tone: "default"; text: qsTr("Sources") }
+            ThemedLabel {
+                Layout.fillWidth: true
+                text: qsTr("Each source is recorded as its own file next to the screen. Arrange them in the Record preview.")
+            }
+            Repeater {
+                model: TakeRecorder.sources
+                delegate: RowLayout {
+                    id: srcRow
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: Theme.spacingSm
+
+                    ThemedLabel {
+                        Layout.fillWidth: true
+                        tone: "default"
+                        elide: Text.ElideRight
+                        text: srcRow.modelData.label
+                    }
+                    ThemedComboBox {
+                        Layout.preferredWidth: 110
+                        textRole: "label"
+                        model: root.shapes
+                        currentIndex: Math.max(0, root.shapes.findIndex(sh => sh.id === root.layoutOf(srcRow.modelData.id).shape))
+                        onActivated: index => TakeRecorder.setLayoutEntry(srcRow.modelData.id, { shape: root.shapes[index].id })
+                    }
+                    ThemedButton {
+                        enabled: root.idle
+                        text: qsTr("Remove")
+                        onClicked: TakeRecorder.removeSource(srcRow.modelData.id)
+                    }
+                }
+            }
+            ThemedComboBox {
+                Layout.fillWidth: true
+                enabled: root.idle
+                textRole: "text"
+                displayText: qsTr("Add source…")
+                model: root.addChoices
+                currentIndex: -1
+                onActivated: index => root.addChoice(root.addChoices[index])
             }
         }
     }

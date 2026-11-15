@@ -1,10 +1,14 @@
 #include "app/take/TakeRecorder.h"
 
 #include "app/recording/AudioStemWriter.h"
-#include "app/recording/VideoEncoder.h"
+#include "app/mainwindow/SourceFactory.h"
+#include "app/take/EncodeWorker.h"
 #include "app/take/TakeStore.h"
+#include "core/graph/ClipGraph.h"
 #include "core/media/AudioInputCapture.h"
 #include "core/media/AudioLoopbackCapture.h"
+#include "core/media/CameraEnumerator.h"
+#include "core/sources/NdiSource.h"
 #include "core/time/MonoClock.h"
 
 #include <QCoreApplication>
@@ -12,7 +16,13 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QQmlEngine>
+#include <QSettings>
+#include <QThread>
+#include <QUuid>
 
 #include <algorithm>
 
@@ -23,6 +33,7 @@ constexpr qint64 kSampleRetentionNs = 3 * kNsPerSecond;
 constexpr int kClickJoinTimeoutMs = 250;
 constexpr int kBytesPerAudioFrame = 2 * int(sizeof(float));
 constexpr int kAudioRate = 44100;
+const QString kScreenId = QStringLiteral("screen");
 
 const char *stemId(TakeRecorder::Stem stem)
 {
@@ -37,6 +48,21 @@ void probeEntry(QVariantList &list, const QString &id, const QString &label, boo
                             {QStringLiteral("hint"), hint}});
 }
 
+QImage frameOf(MediaSource *media)
+{
+    const QSize size = media->frameSize();
+    const uchar *data = media->frameData();
+    if (!media->isReady() || size.isEmpty() || !data)
+        return {};
+    const QImage::Format format = media->hasAlpha() ? QImage::Format_RGBA8888 : QImage::Format_RGB888;
+    return QImage(data, size.width(), size.height(), media->frameBytesPerLine(), format).copy();
+}
+
+QString toJsonText(const QJsonArray &array)
+{
+    return QString::fromUtf8(QJsonDocument(array).toJson(QJsonDocument::Compact));
+}
+
 }
 
 TakeRecorder::TakeRecorder(QObject *parent)
@@ -49,6 +75,7 @@ TakeRecorder::TakeRecorder(QObject *parent)
     m_clickTimer.setSingleShot(true);
     m_clickTimer.setInterval(kClickJoinTimeoutMs);
     connect(&m_clickTimer, &QTimer::timeout, this, [this] { flushClicks(true, 0); });
+    connect(&m_sourceTimer, &QTimer::timeout, this, &TakeRecorder::pullSources);
 }
 
 TakeRecorder::~TakeRecorder()
@@ -57,11 +84,23 @@ TakeRecorder::~TakeRecorder()
         finalize();
     else if (m_state == Arming)
         teardownCapture();
+    if (m_state == Finalizing) {
+        holdEncoding(false);
+        for (VideoStream *stream : streams()) {
+            if (stream->worker)
+                stream->worker->wait();
+        }
+        checkFinalized();
+    }
 }
 
 TakeRecorder *TakeRecorder::instance()
 {
-    static TakeRecorder *recorder = new TakeRecorder(QCoreApplication::instance());
+    static TakeRecorder *recorder = [] {
+        auto *r = new TakeRecorder(QCoreApplication::instance());
+        r->loadSettings();
+        return r;
+    }();
     return recorder;
 }
 
@@ -158,7 +197,11 @@ void TakeRecorder::start()
 
     setState(Arming);
     m_latestFrame = {};
-    emit previewFrameChanged();
+    emit previewFrameChanged(kScreenId);
+    for (const auto &e : m_extras) {
+        e->latest = {};
+        emit previewFrameChanged(e->id);
+    }
     m_samples.clear();
     m_shapeHash.clear();
     m_shapeImage = {};
@@ -182,6 +225,9 @@ void TakeRecorder::teardownCapture()
     m_countdownTimer.stop();
     m_countdown = 0;
     emit countdownChanged();
+    m_sourceTimer.stop();
+    for (const auto &e : m_extras)
+        e->media.reset();
     if (m_backend)
         m_backend->stop();
     if (m_telemetry)
@@ -229,12 +275,14 @@ void TakeRecorder::beginRecording()
     m_pauseStartNs = -1;
     m_pendingClicks.clear();
     m_savedShapes.clear();
-    m_firstIndex = m_lastIndex = -1;
-    m_droppedFrames = 0;
+    m_screen = {};
+    m_screen.meta.id = kScreenId;
+    m_screen.meta.role = TakeStream::Screen;
+    m_screen.meta.file = QStringLiteral("screen.mkv");
+    m_recordedIds.clear();
     m_hasLastMove = false;
     m_warnedUnjoined = false;
     m_endTimeline = 0;
-    m_encoder.reset();
     QDir(m_takeDir).mkpath(QStringLiteral("cursor_shapes"));
 
     const bool wantClicks = m_cursorTelemetry;
@@ -271,6 +319,8 @@ void TakeRecorder::beginRecording()
         m_manifest.streams.append(keys);
         m_keysLog.open(QDir(m_takeDir).filePath(keys.file));
     }
+    openSources();
+    m_manifest.layout = recordedLayout();
     writeManifest();
 
     setState(Recording);
@@ -335,6 +385,12 @@ void TakeRecorder::pause()
     if (m_state != Recording)
         return;
     m_pauseStartNs = prism::MonoClock::nowNs();
+    for (const auto &e : m_extras) {
+        if (e->media) {
+            e->media->pause();
+            e->clock.invalidate();
+        }
+    }
     setState(Paused);
 }
 
@@ -344,6 +400,10 @@ void TakeRecorder::resume()
         return;
     m_pauses.append({m_pauseStartNs, prism::MonoClock::nowNs()});
     m_pauseStartNs = -1;
+    for (const auto &e : m_extras) {
+        if (e->media)
+            e->media->play();
+    }
     setState(Recording);
 }
 
@@ -357,19 +417,51 @@ void TakeRecorder::stop()
     }
 }
 
-bool TakeRecorder::openEncoder(const QSize &size)
+void TakeRecorder::startStream(VideoStream &stream, const QSize &size, qint64 index)
 {
     VideoEncoder::Config config;
-    config.outputPath = QDir(m_takeDir).filePath(QStringLiteral("screen.mkv"));
+    config.outputPath = QDir(m_takeDir).filePath(stream.meta.file);
     config.width = std::max(2, size.width() & ~1);
     config.height = std::max(2, size.height() & ~1);
     config.fps = m_fps;
     config.codec = QStringLiteral("h264");
-    m_encoder = std::make_unique<VideoEncoder>();
-    connect(m_encoder.get(), &VideoEncoder::errorOccurred, this, [this](const QString &message) {
-        warn(message);
-    });
-    return m_encoder->open(config);
+
+    stream.worker = new EncodeWorker(config, m_queueCapacity, this);
+    if (stream.meta.role == TakeStream::Screen)
+        connect(stream.worker, &EncodeWorker::openFailed, this, &TakeRecorder::onScreenEncoderFailed);
+    connect(stream.worker, &EncodeWorker::done, this, &TakeRecorder::checkFinalized);
+    stream.worker->setHeld(m_hold);
+    stream.worker->start();
+
+    stream.firstIndex = index;
+    stream.meta.codec = config.codec;
+    stream.meta.w = config.width;
+    stream.meta.h = config.height;
+    stream.meta.fps = m_fps;
+    stream.meta.t0Ns = index * kNsPerSecond / m_fps;
+    if (stream.meta.role == TakeStream::Screen)
+        m_manifest.streams.prepend(stream.meta);
+    else
+        m_manifest.streams.append(stream.meta);
+    writeManifest();
+}
+
+void TakeRecorder::submit(VideoStream &stream, const QImage &frame, qint64 ptsNs)
+{
+    qint64 timeline = 0;
+    if (!accepts(ptsNs, &timeline))
+        return;
+
+    const qint64 index = (timeline * m_fps + kNsPerSecond / 2) / kNsPerSecond;
+    if (index <= stream.lastIndex) {
+        ++stream.duplicates;
+        return;
+    }
+
+    if (!stream.worker)
+        startStream(stream, frame.size(), index);
+    if (stream.worker->enqueue(frame, index - stream.firstIndex))
+        stream.lastIndex = index;
 }
 
 void TakeRecorder::onFrame(const QImage &frame, qint64 ptsNs)
@@ -377,44 +469,18 @@ void TakeRecorder::onFrame(const QImage &frame, qint64 ptsNs)
     if (m_state == Idle || m_state == Finalizing)
         return;
     m_latestFrame = frame;
-    emit previewFrameChanged();
+    emit previewFrameChanged(kScreenId);
+    submit(m_screen, frame, ptsNs);
+}
 
-    qint64 timeline = 0;
-    if (!accepts(ptsNs, &timeline))
+void TakeRecorder::onScreenEncoderFailed()
+{
+    if (m_state != Recording && m_state != Paused)
         return;
-
-    const qint64 index = (timeline * m_fps + kNsPerSecond / 2) / kNsPerSecond;
-    if (index <= m_lastIndex) {
-        ++m_droppedFrames;
-        return;
-    }
-
-    if (!m_encoder) {
-        if (!openEncoder(frame.size())) {
-            m_encoder.reset();
-            const QString message = tr("Could not start the video encoder.");
-            m_lastError = message;
-            emit errorOccurred(message);
-            finalize();
-            return;
-        }
-        m_firstIndex = index;
-        TakeStream screen;
-        screen.id = QStringLiteral("screen");
-        screen.role = TakeStream::Screen;
-        screen.file = QStringLiteral("screen.mkv");
-        screen.codec = QStringLiteral("h264");
-        screen.w = m_encoder->width();
-        screen.h = m_encoder->height();
-        screen.fps = m_fps;
-        screen.t0Ns = index * kNsPerSecond / m_fps;
-        m_manifest.streams.prepend(screen);
-        writeManifest();
-    }
-    if (m_encoder->submitFrame(frame, index - m_firstIndex))
-        m_lastIndex = index;
-    else
-        ++m_droppedFrames;
+    const QString message = tr("Could not start the video encoder.");
+    m_lastError = message;
+    emit errorOccurred(message);
+    finalize();
 }
 
 void TakeRecorder::onCursorMeta(const CursorSample &sample)
@@ -653,19 +719,6 @@ void TakeRecorder::finalize()
         writer.reset();
     }
 
-    if (m_encoder) {
-        m_encoder->close();
-        m_encoder.reset();
-        for (TakeStream &s : m_manifest.streams) {
-            if (s.role == TakeStream::Screen)
-                s.durationNs = std::max<qint64>(0, m_endTimeline - s.t0Ns);
-        }
-    } else {
-        warn(tr("No video frames were captured."));
-    }
-    if (m_droppedFrames > 0)
-        warn(tr("%n frame(s) were dropped.", nullptr, m_droppedFrames));
-
     m_cursorLog.close();
     m_keysLog.close();
     for (TakeStream &s : m_manifest.streams) {
@@ -673,11 +726,71 @@ void TakeRecorder::finalize()
             s.durationNs = m_endTimeline;
     }
     sortLog(QDir(m_takeDir).filePath(QStringLiteral("cursor.jsonl")));
+
+    for (VideoStream *stream : streams()) {
+        if (stream->worker)
+            stream->worker->finish();
+    }
+    checkFinalized();
+}
+
+void TakeRecorder::checkFinalized()
+{
+    if (m_state != Finalizing)
+        return;
+    for (VideoStream *stream : streams()) {
+        if (stream->worker && !stream->worker->isDone())
+            return;
+    }
+
+    if (!m_screen.worker)
+        warn(tr("No video frames were captured."));
+    if (m_screen.duplicates > 0)
+        warn(tr("%n frame(s) were dropped.", nullptr, m_screen.duplicates));
+
+    for (VideoStream *stream : streams()) {
+        if (!stream->worker)
+            continue;
+        const QString label = stream->meta.role == TakeStream::Screen ? tr("Screen") : stream->meta.label;
+        for (const QString &error : stream->worker->errors())
+            warn(error);
+        if (const int dropped = stream->worker->droppedFrames(); dropped > 0)
+            warn(tr("%1: %n frame(s) were dropped because encoding could not keep up.", nullptr, dropped)
+                     .arg(label));
+        if (const int failed = stream->worker->failedFrames(); failed > 0)
+            warn(tr("%1: %n frame(s) could not be encoded.", nullptr, failed).arg(label));
+
+        const bool written = stream->worker->framesWritten() > 0;
+        for (int i = 0; i < m_manifest.streams.size(); ++i) {
+            if (m_manifest.streams.at(i).id != stream->meta.id)
+                continue;
+            if (written)
+                m_manifest.streams[i].durationNs = std::max(
+                    m_endTimeline - m_manifest.streams.at(i).t0Ns,
+                    (stream->lastIndex - stream->firstIndex + 1) * kNsPerSecond / m_fps);
+            else
+                m_manifest.streams.removeAt(i);
+            break;
+        }
+        if (!written)
+            warn(tr("No video frames were recorded for %1.").arg(label));
+        delete stream->worker;
+        stream->worker = nullptr;
+    }
+
     writeManifest();
 
     m_lastTakePath = m_takeDir;
     setState(Idle);
     emit takeFinished(m_lastTakePath);
+}
+
+std::vector<TakeRecorder::VideoStream *> TakeRecorder::streams()
+{
+    std::vector<VideoStream *> out{&m_screen};
+    for (const auto &e : m_extras)
+        out.push_back(&e->stream);
+    return out;
 }
 
 void TakeRecorder::sortLog(const QString &path)
@@ -699,4 +812,306 @@ void TakeRecorder::sortLog(const QString &path)
 void TakeRecorder::writeManifest()
 {
     TakeStore::writeManifest(m_takeDir, m_manifest);
+}
+
+void TakeRecorder::holdEncoding(bool hold)
+{
+    m_hold = hold;
+    for (VideoStream *stream : streams()) {
+        if (stream->worker)
+            stream->worker->setHeld(hold);
+    }
+}
+
+QImage TakeRecorder::latestFrame(const QString &streamId) const
+{
+    if (streamId.isEmpty() || streamId == kScreenId)
+        return m_latestFrame;
+    const ExtraSource *e = extra(streamId);
+    return e ? e->latest : QImage();
+}
+
+TakeRecorder::ExtraSource *TakeRecorder::extra(const QString &id) const
+{
+    for (const auto &e : m_extras) {
+        if (e->id == id)
+            return e.get();
+    }
+    return nullptr;
+}
+
+QVariantList TakeRecorder::sources() const
+{
+    QVariantList list;
+    for (const auto &e : m_extras)
+        list.append(QVariantMap{{QStringLiteral("id"), e->id}, {QStringLiteral("label"), e->label}});
+    return list;
+}
+
+QString TakeRecorder::addSource(const SourceDescriptor &desc, const QString &label)
+{
+    auto e = std::make_unique<ExtraSource>();
+    e->id = QUuid::createUuid().toString(QUuid::WithoutBraces).left(8);
+    e->label = label;
+    e->desc = desc;
+    const QString id = e->id;
+    const int n = int(m_extras.size());
+    m_extras.push_back(std::move(e));
+    m_layout.append(QVariantMap{{QStringLiteral("streamId"), id},
+                                {QStringLiteral("x"), 0.7},
+                                {QStringLiteral("y"), std::min(0.7, 0.05 + 0.28 * n)},
+                                {QStringLiteral("w"), 0.25},
+                                {QStringLiteral("h"), 0.25},
+                                {QStringLiteral("z"), n + 1},
+                                {QStringLiteral("shape"), QStringLiteral("rounded")}});
+    emit sourcesChanged();
+    emit layoutChanged();
+    saveSettings();
+    return id;
+}
+
+void TakeRecorder::removeSource(const QString &id)
+{
+    if (m_state != Idle)
+        return;
+    const auto it = std::find_if(m_extras.begin(), m_extras.end(),
+                                 [&](const auto &e) { return e->id == id; });
+    if (it == m_extras.end())
+        return;
+    m_extras.erase(it);
+    for (int i = 0; i < m_layout.size(); ++i) {
+        if (m_layout.at(i).toMap().value(QStringLiteral("streamId")).toString() == id) {
+            m_layout.removeAt(i);
+            break;
+        }
+    }
+    emit sourcesChanged();
+    emit layoutChanged();
+    saveSettings();
+}
+
+QVariantList TakeRecorder::cameraDevices() const
+{
+    QVariantList list;
+    for (const CameraDeviceInfo &info : CameraEnumerator::listDevices())
+        list.append(QVariantMap{{QStringLiteral("id"), info.id}, {QStringLiteral("label"), info.label}});
+    return list;
+}
+
+QString TakeRecorder::addCameraSource(const QString &deviceId, const QString &label)
+{
+    SourceDescriptor desc;
+    desc.kind = SourceDescriptor::Kind::Camera;
+    desc.path = deviceId;
+    desc.displayName = label;
+    return addSource(desc, label);
+}
+
+QString TakeRecorder::addFileSource(const QString &path)
+{
+    static const QStringList imageSuffixes = {QStringLiteral("png"), QStringLiteral("jpg"),
+                                              QStringLiteral("jpeg"), QStringLiteral("bmp"),
+                                              QStringLiteral("webp")};
+    const QFileInfo info(path);
+    SourceDescriptor desc;
+    desc.kind = imageSuffixes.contains(info.suffix().toLower()) ? SourceDescriptor::Kind::Image
+                                                                : SourceDescriptor::Kind::VideoFile;
+    desc.path = path;
+    desc.displayName = info.fileName();
+    return addSource(desc, info.fileName());
+}
+
+QString TakeRecorder::addNdiSource(const QString &name)
+{
+    SourceDescriptor desc;
+    desc.kind = SourceDescriptor::Kind::Ndi;
+    desc.path = name;
+    desc.displayName = name;
+    return addSource(desc, name);
+}
+
+QString TakeRecorder::addSceneSource(const QString &sceneId, const QString &name)
+{
+    SourceDescriptor desc;
+    desc.kind = SourceDescriptor::Kind::Scene;
+    desc.sceneId = sceneId;
+    desc.displayName = name;
+    return addSource(desc, name);
+}
+
+bool TakeRecorder::ndiAvailable() const
+{
+    return NdiSource::isAvailable();
+}
+
+void TakeRecorder::discoverNdi()
+{
+    if (m_discovering)
+        return;
+    m_discovering = true;
+    QThread *thread = QThread::create([this] {
+        const QStringList names = NdiSource::discoverSources(2000);
+        QMetaObject::invokeMethod(this, [this, names] {
+            m_discovering = false;
+            emit ndiDiscovered(names);
+        }, Qt::QueuedConnection);
+    });
+    connect(thread, &QThread::finished, thread, &QObject::deleteLater);
+    thread->start();
+}
+
+void TakeRecorder::setLayoutEntry(const QString &streamId, const QVariantMap &fields)
+{
+    for (int i = 0; i < m_layout.size(); ++i) {
+        QVariantMap entry = m_layout.at(i).toMap();
+        if (entry.value(QStringLiteral("streamId")).toString() != streamId)
+            continue;
+        entry.insert(fields);
+        m_layout[i] = entry;
+        emit layoutChanged();
+        saveSettings();
+        if (m_state == Recording || m_state == Paused) {
+            m_manifest.layout = recordedLayout();
+            writeManifest();
+        }
+        return;
+    }
+}
+
+QVariantList TakeRecorder::recordedLayout() const
+{
+    QVariantList out;
+    for (const QVariant &v : m_layout) {
+        if (m_recordedIds.contains(v.toMap().value(QStringLiteral("streamId")).toString()))
+            out.append(v);
+    }
+    return out;
+}
+
+void TakeRecorder::openSources()
+{
+    for (const auto &e : m_extras) {
+        e->stream = {};
+        e->latest = {};
+        e->primed = false;
+        e->clock.invalidate();
+        e->stream.meta.id = e->id;
+        e->stream.meta.role = TakeStream::Source;
+        e->stream.meta.file = QStringLiteral("src_%1.mkv").arg(e->id);
+        e->stream.meta.label = e->label;
+        e->stream.meta.source = QJsonObject::fromVariantMap(ClipGraph::sourceToMap(e->desc));
+
+        e->media = m_sourceBuilder ? m_sourceBuilder(e->desc) : SourceFactory::create(e->desc);
+        if (!e->media || e->media->innermost()->isMissing()) {
+            e->media.reset();
+            warn(tr("%1 could not be opened and was not recorded.").arg(e->label));
+            continue;
+        }
+        e->media->play();
+        m_recordedIds.insert(e->id);
+    }
+    if (!m_recordedIds.isEmpty()) {
+        m_sourceTimer.setInterval(std::max(1, 1000 / std::max(1, m_fps)));
+        m_sourceTimer.start();
+    }
+}
+
+void TakeRecorder::pullSources()
+{
+    if (m_state != Arming && m_state != Recording && m_state != Paused)
+        return;
+    for (const auto &e : m_extras) {
+        MediaSource *media = e->media.get();
+        if (!media)
+            continue;
+        bool changed = false;
+        if (media->duration() > 0.0) {
+            if (m_state != Recording)
+                continue;
+            if (!e->clock.isValid()) {
+                e->anchor = media->currentTime();
+                e->clock.start();
+            }
+            changed = media->presentAt(e->anchor + e->clock.elapsed() / 1000.0);
+        } else {
+            changed = media->nextFrame();
+        }
+        if (!changed && e->primed)
+            continue;
+        const QImage frame = frameOf(media);
+        if (frame.isNull())
+            continue;
+        e->primed = true;
+        feedSourceFrame(e->id, frame, prism::MonoClock::nowNs());
+    }
+}
+
+void TakeRecorder::feedSourceFrame(const QString &id, const QImage &frame, qint64 ptsNs)
+{
+    ExtraSource *e = extra(id);
+    if (!e || m_state == Idle || m_state == Finalizing || !m_recordedIds.contains(id))
+        return;
+    e->latest = frame;
+    emit previewFrameChanged(id);
+    submit(e->stream, frame, ptsNs);
+}
+
+void TakeRecorder::loadSettings()
+{
+    QSettings settings;
+    settings.beginGroup(QStringLiteral("record"));
+    m_targetKind = settings.value(QStringLiteral("targetKind"), m_targetKind).toInt();
+    m_micEnabled = settings.value(QStringLiteral("micEnabled"), m_micEnabled).toBool();
+    m_micDeviceId = settings.value(QStringLiteral("micDeviceId")).toString();
+    m_systemAudio = settings.value(QStringLiteral("systemAudio"), m_systemAudio).toBool();
+    m_systemDeviceId = settings.value(QStringLiteral("systemDeviceId")).toString();
+    m_cursorTelemetry = settings.value(QStringLiteral("cursorTelemetry"), m_cursorTelemetry).toBool();
+    m_keystrokes = settings.value(QStringLiteral("keystrokes"), m_keystrokes).toBool();
+    m_countdownSeconds = settings.value(QStringLiteral("countdownSeconds"), m_countdownSeconds).toInt();
+    m_fps = std::max(1, settings.value(QStringLiteral("fps"), m_fps).toInt());
+
+    const QJsonArray sourceArr = QJsonDocument::fromJson(
+        settings.value(QStringLiteral("sources")).toString().toUtf8()).array();
+    for (const QJsonValue &v : sourceArr) {
+        const QJsonObject o = v.toObject();
+        auto e = std::make_unique<ExtraSource>();
+        e->id = o.value(QStringLiteral("id")).toString();
+        e->label = o.value(QStringLiteral("label")).toString();
+        e->desc = ClipGraph::sourceFromMap(o.value(QStringLiteral("source")).toObject().toVariantMap());
+        if (!e->id.isEmpty())
+            m_extras.push_back(std::move(e));
+    }
+    m_layout = QJsonDocument::fromJson(
+        settings.value(QStringLiteral("layout")).toString().toUtf8()).array().toVariantList();
+    settings.endGroup();
+
+    m_persist = true;
+    connect(this, &TakeRecorder::configChanged, this, &TakeRecorder::saveSettings);
+}
+
+void TakeRecorder::saveSettings()
+{
+    if (!m_persist)
+        return;
+    QSettings settings;
+    settings.beginGroup(QStringLiteral("record"));
+    settings.setValue(QStringLiteral("targetKind"), m_targetKind);
+    settings.setValue(QStringLiteral("micEnabled"), m_micEnabled);
+    settings.setValue(QStringLiteral("micDeviceId"), m_micDeviceId);
+    settings.setValue(QStringLiteral("systemAudio"), m_systemAudio);
+    settings.setValue(QStringLiteral("systemDeviceId"), m_systemDeviceId);
+    settings.setValue(QStringLiteral("cursorTelemetry"), m_cursorTelemetry);
+    settings.setValue(QStringLiteral("keystrokes"), m_keystrokes);
+    settings.setValue(QStringLiteral("countdownSeconds"), m_countdownSeconds);
+    settings.setValue(QStringLiteral("fps"), m_fps);
+
+    QJsonArray sourceArr;
+    for (const auto &e : m_extras) {
+        sourceArr.append(QJsonObject{{QStringLiteral("id"), e->id},
+                                     {QStringLiteral("label"), e->label},
+                                     {QStringLiteral("source"),
+                                      QJsonObject::fromVariantMap(ClipGraph::sourceToMap(e->desc))}});
+    }
+    settings.setValue(QStringLiteral("sources"), toJsonText(sourceArr));
+    settings.setValue(QStringLiteral("layout"), toJsonText(QJsonArray::fromVariantList(m_layout)));
 }

@@ -29,6 +29,10 @@ QJsonObject streamToJson(const TakeStream &s)
     o.insert(QStringLiteral("id"), s.id);
     o.insert(QStringLiteral("role"), TakeStream::roleName(s.role));
     o.insert(QStringLiteral("file"), s.file);
+    if (!s.label.isEmpty())
+        o.insert(QStringLiteral("label"), s.label);
+    if (!s.source.isEmpty())
+        o.insert(QStringLiteral("source"), s.source);
     o.insert(QStringLiteral("codec"), s.codec);
     o.insert(QStringLiteral("w"), s.w);
     o.insert(QStringLiteral("h"), s.h);
@@ -123,6 +127,8 @@ std::optional<TakeManifest> TakeManifest::fromJson(const QJsonObject &json, QStr
         s.id = so.value(QStringLiteral("id")).toString();
         s.role = *role;
         s.file = so.value(QStringLiteral("file")).toString();
+        s.label = so.value(QStringLiteral("label")).toString();
+        s.source = so.value(QStringLiteral("source")).toObject();
         s.codec = so.value(QStringLiteral("codec")).toString();
         s.w = so.value(QStringLiteral("w")).toInt();
         s.h = so.value(QStringLiteral("h")).toInt();

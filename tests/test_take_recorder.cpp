@@ -4,7 +4,13 @@
 #include "app/take/TakeStore.h"
 #include "core/platform/capture/InputTelemetry.h"
 #include "core/platform/capture/ScreenCaptureBackend.h"
+#include "core/sources/MediaSource.h"
+#include "core/sources/SourceDescriptor.h"
 #include "core/time/MonoClock.h"
+
+extern "C" {
+#include <libavformat/avformat.h>
+}
 
 #include <QtTest>
 #include <QDir>
@@ -50,6 +56,27 @@ public:
     bool metadata = true;
     int starts = 0;
     CaptureTarget target;
+};
+
+class FakeMedia : public MediaSource {
+public:
+    /// A source that never yields a frame on its own unless `live`: tests feed it explicitly.
+    explicit FakeMedia(bool live = false)
+        : m_live(live)
+    {
+        m_frame = QImage(48, 32, QImage::Format_RGB888);
+        m_frame.fill(Qt::green);
+    }
+
+    Type type() const override { return Type::Camera; }
+    bool isReady() const override { return m_live; }
+    QSize frameSize() const override { return m_frame.size(); }
+    const uint8_t *frameData() const override { return m_frame.constBits(); }
+    bool nextFrame() override { return m_live; }
+
+private:
+    bool m_live;
+    QImage m_frame;
 };
 
 class FakeTelemetry : public InputTelemetry {
@@ -114,11 +141,40 @@ struct Rig {
         return origin;
     }
 
+    void stop()
+    {
+        recorder.stop();
+        QVERIFY(QTest::qWaitFor([this] { return recorder.state() == TakeRecorder::Idle; }, 10000));
+    }
+
     TakeRecorder recorder;
     FakeBackend *backend = nullptr;
     FakeTelemetry *telemetry = nullptr;
     qint64 origin = 0;
 };
+
+int packetCount(const QString &path)
+{
+    AVFormatContext *ctx = nullptr;
+    if (avformat_open_input(&ctx, path.toUtf8().constData(), nullptr, nullptr) < 0)
+        return -1;
+    int count = 0;
+    AVPacket *packet = av_packet_alloc();
+    while (av_read_frame(ctx, packet) >= 0) {
+        ++count;
+        av_packet_unref(packet);
+    }
+    av_packet_free(&packet);
+    avformat_close_input(&ctx);
+    return count;
+}
+
+QImage solid(int w, int h)
+{
+    QImage image(w, h, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    return image;
+}
 
 QList<QJsonObject> readLog(const QString &takeDir, const QString &name)
 {
@@ -162,7 +218,7 @@ private slots:
 
         QSignalSpy finished(&rig.recorder, &TakeRecorder::takeFinished);
         const QString take = rig.recorder.takeDir();
-        rig.recorder.stop();
+        rig.stop();
         QCOMPARE(rig.recorder.state(), TakeRecorder::Idle);
         QCOMPARE(finished.size(), 1);
         QCOMPARE(rig.recorder.lastTakePath(), take);
@@ -255,7 +311,7 @@ private slots:
         rig.backend->frame(o + 10 * kMs);
         rig.telemetry->key(o + 20 * kMs, true, Qt::Key_B, QStringLiteral("b"));
         rig.telemetry->click(o + 30 * kMs, CursorEvent::Down);
-        rig.recorder.stop();
+        rig.stop();
 
         const QDir d(rig.recorder.lastTakePath());
         QVERIFY(!d.exists(QStringLiteral("keys.jsonl")));
@@ -301,7 +357,7 @@ private slots:
         rig.backend->frame(resumeAfter + 100 * kMs);
         rig.recorder.feedAudio(TakeRecorder::Mic, silence(441), resumeAfter + 200 * kMs);
 
-        rig.recorder.stop();
+        rig.stop();
         const qint64 wall = prism::MonoClock::nowNs() - o;
 
         const QString take = rig.recorder.lastTakePath();
@@ -338,7 +394,7 @@ private slots:
         const qint64 o = rig.begin();
         QVERIFY(!rig.telemetry->running);
         rig.backend->frame(o + 10 * kMs);
-        rig.recorder.stop();
+        rig.stop();
 
         const auto manifest = TakeStore::load(rig.recorder.lastTakePath());
         QVERIFY(manifest);
@@ -362,7 +418,7 @@ private slots:
         QCOMPARE(rig.recorder.state(), TakeRecorder::Arming);
         QCOMPARE(rig.recorder.countdownRemaining(), 1);
         QTRY_COMPARE_WITH_TIMEOUT(rig.recorder.state(), TakeRecorder::Recording, 3000);
-        rig.recorder.stop();
+        rig.stop();
     }
 
     void stoppingWhileArmingWritesNothing()
@@ -376,6 +432,140 @@ private slots:
         QCOMPARE(rig.recorder.state(), TakeRecorder::Idle);
         QCOMPARE(rig.backend->state(), ScreenCaptureBackend::State::Idle);
         QVERIFY(QDir(dir.path()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
+    }
+
+    void extraSourceIsRecordedWithLayout()
+    {
+        QTemporaryDir dir;
+        Rig rig(dir.path());
+        rig.recorder.setSourceBuilder([](const SourceDescriptor &) { return std::make_unique<FakeMedia>(); });
+        SourceDescriptor desc;
+        desc.kind = SourceDescriptor::Kind::Camera;
+        desc.path = QStringLiteral("cam0");
+        rig.recorder.setEncodeQueueCapacity(32);
+        const QString id = rig.recorder.addSource(desc, QStringLiteral("Webcam"));
+        QCOMPARE(rig.recorder.sources().size(), 1);
+        rig.recorder.setLayoutEntry(id, {{QStringLiteral("shape"), QStringLiteral("circle")},
+                                         {QStringLiteral("x"), 0.1}});
+
+        const qint64 o = rig.begin();
+        for (int k = 0; k < 10; ++k) {
+            rig.backend->frame(o + 100 * kMs + k * 1'000'000'000LL / 30);
+            rig.recorder.feedSourceFrame(id, solid(48, 32), o + 200 * kMs + k * 1'000'000'000LL / 30);
+        }
+        rig.recorder.setLayoutEntry(id, {{QStringLiteral("x"), 0.5}});
+        rig.stop();
+
+        const QString take = rig.recorder.lastTakePath();
+        const auto manifest = TakeStore::load(take);
+        QVERIFY(manifest);
+        const TakeStream *src = manifest->stream(id);
+        QVERIFY(src);
+        QCOMPARE(src->role, TakeStream::Source);
+        QCOMPARE(src->file, QStringLiteral("src_%1.mkv").arg(id));
+        QCOMPARE(src->label, QStringLiteral("Webcam"));
+        QCOMPARE(src->source.value(QStringLiteral("kind")).toInt(), int(SourceDescriptor::Kind::Camera));
+        QCOMPARE(src->source.value(QStringLiteral("path")).toString(), QStringLiteral("cam0"));
+        QCOMPARE(src->w, 48);
+        QCOMPARE(src->h, 32);
+        QCOMPARE(src->fps, 30.0);
+        QCOMPARE(src->t0Ns, 200 * kMs);
+        QVERIFY(src->durationNs > 0);
+        QCOMPARE(packetCount(QDir(take).filePath(src->file)), 10);
+
+        QCOMPARE(manifest->layout.size(), 1);
+        const QVariantMap entry = manifest->layout.first().toMap();
+        QCOMPARE(entry.value(QStringLiteral("streamId")).toString(), id);
+        QCOMPARE(entry.value(QStringLiteral("shape")).toString(), QStringLiteral("circle"));
+        QCOMPARE(entry.value(QStringLiteral("x")).toDouble(), 0.5);
+    }
+
+    void pulledSourceFramesAreRecorded()
+    {
+        QTemporaryDir dir;
+        Rig rig(dir.path());
+        rig.recorder.setSourceBuilder([](const SourceDescriptor &) { return std::make_unique<FakeMedia>(true); });
+        SourceDescriptor desc;
+        desc.kind = SourceDescriptor::Kind::Camera;
+        const QString id = rig.recorder.addSource(desc, QStringLiteral("Pulled"));
+        rig.begin();
+        QTest::qWait(400);
+        rig.stop();
+
+        const auto manifest = TakeStore::load(rig.recorder.lastTakePath());
+        QVERIFY(manifest);
+        const TakeStream *src = manifest->stream(id);
+        QVERIFY(src);
+        QVERIFY(packetCount(QDir(rig.recorder.lastTakePath()).filePath(src->file)) > 3);
+    }
+
+    void unopenedSourceIsWarnedAbout()
+    {
+        QTemporaryDir dir;
+        Rig rig(dir.path());
+        rig.recorder.setSourceBuilder([](const SourceDescriptor &) { return std::unique_ptr<MediaSource>(); });
+        SourceDescriptor desc;
+        const QString id = rig.recorder.addSource(desc, QStringLiteral("Gone"));
+        const qint64 o = rig.begin();
+        rig.backend->frame(o + 10 * kMs);
+        rig.recorder.feedSourceFrame(id, solid(48, 32), o + 20 * kMs);
+        rig.stop();
+
+        const auto manifest = TakeStore::load(rig.recorder.lastTakePath());
+        QVERIFY(manifest);
+        QVERIFY(!manifest->stream(id));
+        QVERIFY(manifest->layout.isEmpty());
+        QVERIFY(manifest->warnings.join(QLatin1Char('\n')).contains(QStringLiteral("Gone")));
+    }
+
+    void fullQueueDropsFramesAndWarns()
+    {
+        QTemporaryDir dir;
+        Rig rig(dir.path());
+        rig.recorder.setEncodeQueueCapacity(2);
+        rig.recorder.holdEncoding(true);
+        const qint64 o = rig.begin();
+        for (int k = 0; k < 8; ++k)
+            rig.backend->frame(o + 100 * kMs + k * 1'000'000'000LL / 30);
+        rig.recorder.holdEncoding(false);
+        rig.stop();
+
+        const QString take = rig.recorder.lastTakePath();
+        const auto manifest = TakeStore::load(take);
+        QVERIFY(manifest);
+        QCOMPARE(packetCount(QDir(take).filePath(QStringLiteral("screen.mkv"))), 2);
+        const QString warnings = manifest->warnings.join(QLatin1Char('\n'));
+        QVERIFY2(warnings.contains(QStringLiteral("6 frame(s) were dropped because encoding could not keep up")),
+                 qPrintable(warnings));
+    }
+
+    void finalizeWaitsForTheQueueToDrain()
+    {
+        QTemporaryDir dir;
+        Rig rig(dir.path());
+        rig.recorder.setEncodeQueueCapacity(16);
+        rig.recorder.holdEncoding(true);
+        const qint64 o = rig.begin();
+        for (int k = 0; k < 5; ++k)
+            rig.backend->frame(o + 100 * kMs + k * 1'000'000'000LL / 30);
+
+        QSignalSpy finished(&rig.recorder, &TakeRecorder::takeFinished);
+        rig.recorder.stop();
+        QCOMPARE(rig.recorder.state(), TakeRecorder::Finalizing);
+        QTest::qWait(150);
+        QCOMPARE(rig.recorder.state(), TakeRecorder::Finalizing);
+        QCOMPARE(finished.size(), 0);
+
+        rig.recorder.holdEncoding(false);
+        QVERIFY(QTest::qWaitFor([&] { return rig.recorder.state() == TakeRecorder::Idle; }, 10000));
+        QCOMPARE(finished.size(), 1);
+
+        const QString take = rig.recorder.lastTakePath();
+        QCOMPARE(packetCount(QDir(take).filePath(QStringLiteral("screen.mkv"))), 5);
+        const auto manifest = TakeStore::load(take);
+        QVERIFY(manifest);
+        QVERIFY(manifest->warnings.isEmpty());
+        QVERIFY(manifest->stream(QStringLiteral("screen"))->durationNs > 0);
     }
 
     void unsupportedBackendReportsHint()

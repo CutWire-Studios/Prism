@@ -443,6 +443,10 @@ QVariantMap ClipGraph::sourceToMap(const SourceDescriptor &desc) {
     return descriptorToJson(desc).toVariantMap();
 }
 
+SourceDescriptor ClipGraph::sourceFromMap(const QVariantMap &map) {
+    return descriptorFromJson(QJsonObject::fromVariantMap(map));
+}
+
 bool ClipGraph::setClipSettings(NodeId inputNodeId, const ClipSettings &settings) {
     const Node *n = node(inputNodeId);
     if (!n || n->type != NT::Input) return false;

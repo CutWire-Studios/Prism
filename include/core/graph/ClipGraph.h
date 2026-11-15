@@ -233,6 +233,7 @@ public:
     bool setSourceDescriptor(NodeId inputNodeId, const SourceDescriptor &desc);
     /// The "source" param value for a descriptor (same shape sourceDescriptor() reads back).
     static QVariantMap sourceToMap(const SourceDescriptor &desc);
+    static SourceDescriptor sourceFromMap(const QVariantMap &map);
     bool setClipSettings(NodeId inputNodeId, const ClipSettings &settings);
 
     QVector<Port> inputPorts(NodeId id) const;

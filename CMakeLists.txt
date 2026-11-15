@@ -426,6 +426,7 @@ set(SOURCES
     src/app/recording/VideoEncoder.cpp
     src/app/recording/ProgramRecorder.cpp
     src/core/time/MonoClock.cpp
+    src/app/take/EncodeWorker.cpp
     src/app/take/TakeEvents.cpp
     src/app/take/JsonlLog.cpp
     src/app/take/TakeManifest.cpp
@@ -588,6 +589,7 @@ set(HEADERS
     include/app/recording/VideoEncoder.h
     include/app/recording/ProgramRecorder.h
     include/core/time/MonoClock.h
+    include/app/take/EncodeWorker.h
     include/app/take/TakeEvents.h
     include/app/take/JsonlLog.h
     include/app/take/TakeManifest.h

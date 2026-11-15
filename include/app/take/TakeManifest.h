@@ -13,6 +13,8 @@ struct TakeStream {
 
     QString id;
     Role    role = Screen;
+    QString label;          // Source role: the name shown for the stream
+    QJsonObject source;     // Source role: the SourceDescriptor map that produced it
     QString file;           // relative to the take folder
     QString codec;
     int     w = 0;

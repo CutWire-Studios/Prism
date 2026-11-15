@@ -919,6 +919,42 @@ beat · kick · tempo</source>
 <context>
     <name>CapturePanel</name>
     <message>
+        <source>Rectangle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rounded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Media file…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Camera: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scene: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>NDI: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scan for NDI sources</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a media file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Record</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1008,6 +1044,22 @@ beat · kick · tempo</source>
     </message>
     <message>
         <source>Clicks and keystrokes are unavailable. See the Permissions panel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sources</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Each source is recorded as its own file next to the screen. Arrange them in the Record preview.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add source…</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6388,6 +6440,30 @@ Continue anyway? Your phone may not be able to connect.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%1: %n frame(s) were dropped because encoding could not keep up.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1: %n frame(s) could not be encoded.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No video frames were recorded for %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 could not be opened and was not recorded.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

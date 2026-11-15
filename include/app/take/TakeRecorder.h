@@ -5,7 +5,10 @@
 #include "app/take/TakeManifest.h"
 #include "core/platform/capture/InputTelemetry.h"
 #include "core/platform/capture/ScreenCaptureBackend.h"
+#include "core/sources/MediaSource.h"
+#include "core/sources/SourceDescriptor.h"
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QImage>
 #include <QObject>
@@ -17,17 +20,22 @@
 #include <QVector>
 #include <QtQml/qqmlregistration.h>
 
+#include <algorithm>
+#include <functional>
 #include <memory>
+#include <vector>
 
 class AudioInputCapture;
 class AudioLoopbackCapture;
 class AudioStemWriter;
+class EncodeWorker;
 class QJSEngine;
 class QQmlEngine;
-class VideoEncoder;
 
-/// Records a take: the raw screen, cursor and key logs and audio stems, each stamped with
-/// MonoClock and written to its own file. Nothing is composited. Pausing removes the paused span
+/// Records a take: the raw screen, cursor and key logs, audio stems and any extra Prism sources,
+/// each stamped with MonoClock and written to its own file. Video is encoded on one worker thread
+/// per stream; a frame that finds its queue full is dropped and reported in the manifest warnings.
+/// Nothing is composited. Pausing removes the paused span
 /// from every stream, so all of them stay on one continuous timeline.
 class TakeRecorder : public QObject {
     Q_OBJECT
@@ -53,6 +61,11 @@ class TakeRecorder : public QObject {
     Q_PROPERTY(bool keystrokes MEMBER m_keystrokes NOTIFY configChanged)
     Q_PROPERTY(int countdownSeconds MEMBER m_countdownSeconds NOTIFY configChanged)
     Q_PROPERTY(int fps MEMBER m_fps NOTIFY configChanged)
+    /// [{id, label}] of the extra sources recorded next to the screen.
+    Q_PROPERTY(QVariantList sources READ sources NOTIFY sourcesChanged)
+    /// [{streamId, x, y, w, h, z, shape}], normalized to the screen. shape: rect, rounded, circle.
+    Q_PROPERTY(QVariantList layout READ layout NOTIFY layoutChanged)
+    Q_PROPERTY(bool ndiAvailable READ ndiAvailable CONSTANT)
 
 public:
     enum State { Idle, Arming, Recording, Paused, Finalizing };
@@ -73,6 +86,15 @@ public:
     /// When set, audio devices are not opened and stems arrive through feedAudio().
     void setExternalAudio(bool external) { m_externalAudio = external; }
     void setTakesDir(const QString &dir) { m_takesDir = dir; }
+    using SourceBuilder = std::function<std::unique_ptr<MediaSource>(const SourceDescriptor &)>;
+    /// Replaces SourceFactory::create(); used by tests.
+    void setSourceBuilder(SourceBuilder builder) { m_sourceBuilder = std::move(builder); }
+    /// Frames each video stream may have waiting for its encoder before new ones are dropped.
+    void setEncodeQueueCapacity(int frames) { m_queueCapacity = std::max(1, frames); }
+    /// Stops every encoder thread from taking frames off its queue; used by tests.
+    void holdEncoding(bool hold);
+    /// Reads the `record/` settings, and writes them back whenever they change.
+    void loadSettings();
 
     State state() const { return m_state; }
     int countdownRemaining() const { return m_countdown; }
@@ -84,6 +106,10 @@ public:
     bool captureAvailable() const { return m_captureAvailable; }
     QImage latestFrame() const { return m_latestFrame; }
     QString takeDir() const { return m_takeDir; }
+    QImage latestFrame(const QString &streamId) const;
+    QVariantList sources() const;
+    QVariantList layout() const { return m_layout; }
+    bool ndiAvailable() const;
 
     /// Re-runs probe() on the backends. [{id, label, ok, hint}]
     Q_INVOKABLE void refreshProbes();
@@ -94,6 +120,24 @@ public:
     Q_INVOKABLE void resume();
     /// Finishes the take; while arming it abandons the attempt instead.
     Q_INVOKABLE void stop();
+
+    /// Returns the new source's id. It is recorded as `src_<id>.mkv`.
+    QString addSource(const SourceDescriptor &desc, const QString &label);
+    Q_INVOKABLE QVariantList cameraDevices() const;
+    Q_INVOKABLE QString addCameraSource(const QString &deviceId, const QString &label);
+    Q_INVOKABLE QString addFileSource(const QString &path);
+    Q_INVOKABLE QString addNdiSource(const QString &name);
+    Q_INVOKABLE QString addSceneSource(const QString &sceneId, const QString &name);
+    Q_INVOKABLE void removeSource(const QString &id);
+    /// Scans the network on a thread; the result arrives through ndiDiscovered().
+    Q_INVOKABLE void discoverNdi();
+    /// Merges `fields` into the layout entry of a source. Allowed while recording: the last value
+    /// is what the take keeps.
+    Q_INVOKABLE void setLayoutEntry(const QString &streamId, const QVariantMap &fields);
+
+    /// Stamps and records one frame of an extra source. The recorder pulls its own sources on a
+    /// timer; tests call this directly.
+    void feedSourceFrame(const QString &id, const QImage &frame, qint64 ptsNs);
 
     /// PCM is interleaved float32 stereo at 44.1 kHz; `endNs` is the MonoClock time of its last
     /// sample.
@@ -107,7 +151,10 @@ signals:
     void errorOccurred(const QString &message);
     void probesChanged();
     void configChanged();
-    void previewFrameChanged();
+    void previewFrameChanged(const QString &streamId);
+    void sourcesChanged();
+    void layoutChanged();
+    void ndiDiscovered(const QStringList &names);
 
 private:
     struct Sample {
@@ -122,6 +169,24 @@ private:
     struct ClockSpan {
         qint64 start;
         qint64 end;
+    };
+    struct VideoStream {
+        TakeStream meta;
+        EncodeWorker *worker = nullptr;
+        qint64 firstIndex = -1;
+        qint64 lastIndex = -1;
+        int duplicates = 0;
+    };
+    struct ExtraSource {
+        QString id;
+        QString label;
+        SourceDescriptor desc;
+        std::unique_ptr<MediaSource> media;
+        VideoStream stream;
+        QImage latest;
+        QElapsedTimer clock;
+        double anchor = 0.0;
+        bool primed = false;
     };
 
     void ensureBackends();
@@ -144,7 +209,17 @@ private:
     qint64 timelineOf(qint64 absNs) const;
     bool accepts(qint64 absNs, qint64 *timeline) const;
     void warn(const QString &warning);
-    bool openEncoder(const QSize &size);
+    void submit(VideoStream &stream, const QImage &frame, qint64 ptsNs);
+    void startStream(VideoStream &stream, const QSize &size, qint64 index);
+    void openSources();
+    void pullSources();
+    void onScreenEncoderFailed();
+    std::vector<VideoStream *> streams();
+    void checkFinalized();
+    void saveSettings();
+    ExtraSource *extra(const QString &id) const;
+    QVariantList recordedLayout() const;
+    void warnDrops(const VideoStream &stream, const QString &label);
     void flushClicks(bool force, qint64 latestAbsNs);
     void writeCursorEvent(const CursorEvent &event);
     void writeShape(qint64 tNs);
@@ -176,11 +251,17 @@ private:
     QString m_lastTakePath;
     QString m_lastError;
     QImage m_latestFrame;
+    SourceBuilder m_sourceBuilder;
+    int m_queueCapacity = 6;
+    bool m_hold = false;
+    bool m_discovering = false;
+    bool m_persist = false;
 
     int m_countdown = 0;
     QTimer m_countdownTimer;
     QTimer m_elapsedTimer;
     QTimer m_clickTimer;
+    QTimer m_sourceTimer;
 
     QString m_takeDir;
     TakeManifest m_manifest;
@@ -189,10 +270,10 @@ private:
     qint64 m_pauseStartNs = -1;
     qint64 m_endTimeline = 0;
 
-    std::unique_ptr<VideoEncoder> m_encoder;
-    qint64 m_firstIndex = -1;
-    qint64 m_lastIndex = -1;
-    int m_droppedFrames = 0;
+    VideoStream m_screen;
+    std::vector<std::unique_ptr<ExtraSource>> m_extras;
+    QVariantList m_layout;
+    QSet<QString> m_recordedIds;
 
     JsonlWriter m_cursorLog;
     JsonlWriter m_keysLog;
