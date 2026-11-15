@@ -440,6 +440,12 @@ set(SOURCES
     src/app/compose/ComposePlan.cpp
     src/app/compose/FrameSource.cpp
     src/app/compose/ComposeRenderer.cpp
+    src/app/compose/PipPlacement.cpp
+    src/app/compose/KeystrokeOverlay.cpp
+    src/app/compose/AudioMixdown.cpp
+    src/app/compose/AudioPreview.cpp
+    src/app/compose/OfflineRenderer.cpp
+    src/app/compose/Exporter.cpp
     src/app/recording/ProgramAudioRecorder.cpp
     src/app/recording/AudioStemWriter.cpp
     src/app/recording/RecordingOptions.cpp
@@ -609,6 +615,12 @@ set(HEADERS
     include/app/compose/ComposePlan.h
     include/app/compose/FrameSource.h
     include/app/compose/ComposeRenderer.h
+    include/app/compose/PipPlacement.h
+    include/app/compose/KeystrokeOverlay.h
+    include/app/compose/AudioMixdown.h
+    include/app/compose/AudioPreview.h
+    include/app/compose/OfflineRenderer.h
+    include/app/compose/Exporter.h
     include/app/recording/ProgramAudioRecorder.h
     include/app/recording/AudioStemWriter.h
     include/app/recording/RecordingOptions.h

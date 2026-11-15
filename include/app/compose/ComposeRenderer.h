@@ -2,6 +2,7 @@
 
 #include "app/compose/ComposePlan.h"
 #include "app/compose/FrameSource.h"
+#include "app/compose/KeystrokeOverlay.h"
 
 #include <QHash>
 #include <QImage>
@@ -27,6 +28,13 @@ public:
     ComposeRenderer(const ComposeRenderer &) = delete;
     ComposeRenderer &operator=(const ComposeRenderer &) = delete;
 
+    /// A surface for a renderer that will live on another thread: QOffscreenSurface must be
+    /// created on the GUI thread. Same format the GUI's shared context uses.
+    static std::unique_ptr<QOffscreenSurface> createSurface();
+    /// Renders with this surface instead of making one, without sharing the GUI's context. The
+    /// context itself is created on whichever thread first calls isValid() or renders.
+    void useSurface(QOffscreenSurface *surface);
+
     /// Creates the GL context on first use.
     bool isValid();
     bool sharesWithGui() const { return m_sharesWithGui; }
@@ -40,6 +48,11 @@ public:
     bool renderFrame(qint64 outputTimeNs, QSize targetSize);
     /// The last rendered frame, RGBA8888 top row first.
     QImage image();
+    /// Starts reading the last frame into one of two pixel buffers without waiting for it, so the
+    /// other slot's frame can be collected meanwhile.
+    bool beginReadback(int slot);
+    /// The frame begun in `slot`, same layout as image().
+    QImage finishReadback(int slot);
     /// The FBO's colour texture (row 0 is the top of the picture), valid after renderFrame().
     GLuint texture() const;
     QSize textureSize() const;
@@ -83,12 +96,14 @@ private:
     void drawScreenLayer(qint64 srcNs, QSize canvas);
     void drawCursor(const CursorStyle &style, qint64 srcNs, const QRectF &content, double radius,
                     const Camera &cam, QSize canvas);
-    void drawExtraLayer(const QString &streamId, qint64 srcNs, QSize canvas);
+    void drawExtraLayer(const ComposePlan::Layer &layer, qint64 srcNs, QSize canvas);
+    void drawKeystrokes(qint64 srcNs, QSize canvas);
 
     QPointF smoothedPosition(qint64 tNs, double smoothingMs) const;
     double idleSeconds(qint64 tNs) const;
 
     std::unique_ptr<QOffscreenSurface> m_surface;
+    QOffscreenSurface *m_externalSurface = nullptr;
     std::unique_ptr<QOpenGLContext> m_ctx;
     bool m_contextFailed = false;
     bool m_sharesWithGui = false;
@@ -110,6 +125,12 @@ private:
     Texture m_screenTex;
     QHash<QString, Texture> m_layerTex;
     QHash<QString, Sprite> m_sprites;
+    Texture m_overlayTex;
+    QList<KeystrokeSpan> m_keySpans;
+    double m_zoom = 1.0;
+    GLuint m_pbo[2] = {0, 0};
+    qint64 m_pboBytes[2] = {0, 0};
+    QSize m_pboSize[2];
     Texture m_bgImage;
     QString m_bgImagePath;
 };

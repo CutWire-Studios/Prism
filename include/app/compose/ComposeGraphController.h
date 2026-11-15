@@ -1,5 +1,7 @@
 #pragma once
 
+#include "app/compose/AudioMixdown.h"
+#include "app/compose/AudioPreview.h"
 #include "app/compose/ComposeGraph.h"
 #include "app/compose/ComposePlan.h"
 #include "app/compose/ComposeRenderer.h"
@@ -66,7 +68,7 @@ public:
     bool dirty() const { return m_dirty; }
     qint64 currentTimeNs() const { return m_time; }
     qint64 durationNs() const { return m_plan.timeMap.outputDurationNs(); }
-    bool playing() const { return m_timer.isActive(); }
+    bool playing() const { return m_playing; }
     double outputAspect() const;
     int timelineRevision() const { return m_revision; }
 
@@ -143,6 +145,9 @@ private:
     void onGraphChanged();
     void rebuildPlan();
     void tick();
+    void refreshAudio();
+    bool startAudio();
+    QString audioKey() const;
     void setDirty(bool dirty);
     void setError(const QString &message);
     QList<TimeSegment> currentSegments() const;
@@ -165,6 +170,11 @@ private:
     qint64 m_time = 0;
     qint64 m_playStartTime = 0;
     QElapsedTimer m_playClock;
+    bool m_playing = false;
+    AudioPreview m_audio;
+    std::shared_ptr<AudioMixdown> m_mixdown;
+    QString m_audioKey;
+    bool m_audioDriven = false;
     QTimer m_timer;
     QTimer m_autosave;
 

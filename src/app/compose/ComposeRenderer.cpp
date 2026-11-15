@@ -2,6 +2,8 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFontDatabase>
+#include <QFontMetricsF>
 #include <QPainter>
 #include <QPainterPath>
 #include <QVector2D>
@@ -9,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <numbers>
 
 namespace {
@@ -156,6 +159,8 @@ ComposeRenderer::~ComposeRenderer()
     if (makeCurrent()) {
         destroyTexture(m_screenTex);
         destroyTexture(m_bgImage);
+        destroyTexture(m_overlayTex);
+        m_gl.glDeleteBuffers(2, m_pbo);
         for (Texture &t : m_layerTex)
             destroyTexture(t);
         for (Sprite &s : m_sprites)
@@ -166,6 +171,22 @@ ComposeRenderer::~ComposeRenderer()
     }
 }
 
+std::unique_ptr<QOffscreenSurface> ComposeRenderer::createSurface()
+{
+    QOpenGLContext *shared = QOpenGLContext::globalShareContext();
+    if (shared && !shared->isValid())
+        shared = nullptr;
+    auto surface = std::make_unique<QOffscreenSurface>();
+    surface->setFormat(shared ? shared->format() : QSurfaceFormat::defaultFormat());
+    surface->create();
+    return surface;
+}
+
+void ComposeRenderer::useSurface(QOffscreenSurface *surface)
+{
+    m_externalSurface = surface;
+}
+
 bool ComposeRenderer::isValid()
 {
     if (m_ctx)
@@ -173,15 +194,16 @@ bool ComposeRenderer::isValid()
     if (m_contextFailed)
         return false;
 
-    QOpenGLContext *shared = QOpenGLContext::globalShareContext();
+    QOpenGLContext *shared = m_externalSurface ? nullptr : QOpenGLContext::globalShareContext();
     if (shared && !shared->isValid())
         shared = nullptr;
-    const QSurfaceFormat format = shared ? shared->format() : QSurfaceFormat::defaultFormat();
 
-    auto surface = std::make_unique<QOffscreenSurface>();
-    surface->setFormat(format);
-    surface->create();
-    if (!surface->isValid()) {
+    std::unique_ptr<QOffscreenSurface> surface;
+    if (!m_externalSurface)
+        surface = createSurface();
+    QOffscreenSurface *active = m_externalSurface ? m_externalSurface : surface.get();
+    const QSurfaceFormat format = active->format();
+    if (!active->isValid()) {
         m_contextFailed = true;
         return false;
     }
@@ -189,7 +211,7 @@ bool ComposeRenderer::isValid()
     if (shared)
         ctx->setShareContext(shared);
     ctx->setFormat(format);
-    if (!ctx->create()) {
+    if (!ctx->create() || (m_externalSurface && !ctx->isValid())) {
         m_contextFailed = true;
         return false;
     }
@@ -210,7 +232,7 @@ bool ComposeRenderer::makeCurrent()
     QOpenGLContext *prev = QOpenGLContext::currentContext();
     m_prevContext = prev != m_ctx.get() ? prev : nullptr;
     m_prevSurface = m_prevContext ? m_prevContext->surface() : nullptr;
-    if (!m_ctx->makeCurrent(m_surface.get()))
+    if (!m_ctx->makeCurrent(m_externalSurface ? m_externalSurface : m_surface.get()))
         return false;
     ++m_ctxDepth;
     if (!m_glReady && !initGl()) {
@@ -311,12 +333,18 @@ void ComposeRenderer::setTake(std::shared_ptr<const ComposeTake> take)
         }
     }
     m_layerTex.clear();
+    m_keySpans.clear();
+    if (m_plan.keystrokes && m_take)
+        m_keySpans = KeystrokeOverlay::buildSpans(m_take->keys, *m_plan.keystrokes);
     rebuildCamera();
 }
 
 void ComposeRenderer::setPlan(const ComposePlan &plan)
 {
     m_plan = plan;
+    m_keySpans.clear();
+    if (m_plan.keystrokes && m_take)
+        m_keySpans = KeystrokeOverlay::buildSpans(m_take->keys, *m_plan.keystrokes);
     rebuildCamera();
 }
 
@@ -602,26 +630,126 @@ void ComposeRenderer::drawScreenLayer(qint64 srcNs, QSize canvas)
         drawCursor(*m_plan.cursor, srcNs, content, radius, cam, canvas);
 }
 
-void ComposeRenderer::drawExtraLayer(const QString &streamId, qint64 srcNs, QSize canvas)
+void ComposeRenderer::drawExtraLayer(const ComposePlan::Layer &layer, qint64 srcNs, QSize canvas)
 {
     const TakeStream *stream = nullptr;
-    FrameSource *source = sourceFor(streamId, &stream);
+    FrameSource *source = sourceFor(layer.streamId, &stream);
     if (!source)
         return;
     const QImage img = source->frameAt(srcNs - stream->t0Ns);
     if (img.isNull())
         return;
-    Texture &tex = m_layerTex[streamId];
+    Texture &tex = m_layerTex[layer.streamId];
     if (tex.key != img.cacheKey() || !tex.id)
         upload(tex, img, true);
-    const QRectF rect = fitRect(QRectF(QPointF(0, 0), QSizeF(canvas)), double(img.width()) / img.height());
-    setRect("uRect", rect);
-    m_program->setUniformValue("uRadius", 0.0f);
+    const double aspect = double(img.width()) / img.height();
+    const QSizeF canvasF(canvas);
     m_gl.glBindTexture(GL_TEXTURE_2D, tex.id);
-    m_program->setUniformValue("uUv", QVector4D(0, 0, 1, 1));
     setColor("uColorA", Qt::black);
     m_program->setUniformValue("uParams", QVector4D(0, 0, 0, 0));
+
+    if (!layer.pip) {
+        const QRectF rect = fitRect(QRectF(QPointF(0, 0), canvasF), aspect);
+        setRect("uRect", rect);
+        m_program->setUniformValue("uRadius", 0.0f);
+        m_program->setUniformValue("uUv", QVector4D(0, 0, 1, 1));
+        draw(kModeScreen, rect.adjusted(-1, -1, 1, 1));
+        return;
+    }
+
+    const PipStyle &pip = *layer.pip;
+    const double unit = double(canvas.height()) / 1080.0;
+    const QRectF rect = PipPlacement::rectAt(pip, srcNs, m_zoom, aspect, canvasF);
+    if (rect.isEmpty())
+        return;
+    const bool circle = pip.shape == QLatin1String("circle");
+    const double radius = circle ? rect.width() / 2
+                          : pip.shape == QLatin1String("rect") ? 0.0
+                          : std::min(pip.cornerRadius * unit, std::min(rect.width(), rect.height()) / 2);
+    double u0 = 0, v0 = 0, u1 = 1, v1 = 1;
+    if (circle) {
+        if (aspect > 1) {
+            u0 = (1 - 1 / aspect) / 2;
+            u1 = 1 - u0;
+        } else {
+            v0 = (1 - aspect) / 2;
+            v1 = 1 - v0;
+        }
+    }
+    if (pip.mirror)
+        std::swap(u0, u1);
+
+    setRect("uRect", rect);
+    m_program->setUniformValue("uRadius", float(radius));
+    if (pip.shadowSize > 0) {
+        const double blur = pip.shadowSize * unit;
+        m_program->setUniformValue("uParams", QVector4D(0.45f, float(blur * 0.3), float(blur), 0));
+        draw(kModeShadow, rect.adjusted(-blur * 1.5, -blur * 1.5, blur * 1.5, blur * 1.5 + blur * 0.3));
+    }
+    m_gl.glBindTexture(GL_TEXTURE_2D, tex.id);
+    m_program->setUniformValue("uUv", QVector4D(float(u0), float(v0), float(u1), float(v1)));
+    setColor("uColorA", pip.borderColor);
+    m_program->setUniformValue("uParams", QVector4D(float(pip.borderWidth * unit), 0, 0, 0));
     draw(kModeScreen, rect.adjusted(-1, -1, 1, 1));
+}
+
+void ComposeRenderer::drawKeystrokes(qint64 srcNs, QSize canvas)
+{
+    const KeystrokeStyle &style = *m_plan.keystrokes;
+    const QList<KeystrokeLabel> labels = KeystrokeOverlay::labelsAt(m_keySpans, style, srcNs);
+    if (labels.isEmpty())
+        return;
+    const double unit = double(canvas.height()) / 1080.0;
+    QFont font = QFontDatabase::systemFont(QFontDatabase::GeneralFont);
+    font.setPixelSize(std::max(8, int(std::lround(style.fontSize * unit))));
+    font.setWeight(QFont::Medium);
+    const QFontMetricsF metrics(font);
+    const double padX = font.pixelSize() * 0.9;
+    const double padY = font.pixelSize() * 0.45;
+    const double gap = font.pixelSize() * 0.4;
+    const double height = std::ceil(metrics.height() + padY * 2);
+
+    QList<double> widths;
+    double total = 0;
+    for (const KeystrokeLabel &l : labels) {
+        widths << std::ceil(metrics.horizontalAdvance(l.text) + padX * 2);
+        total += widths.last() + (widths.size() > 1 ? gap : 0);
+    }
+    QImage img(int(std::ceil(total)), int(height), QImage::Format_ARGB32_Premultiplied);
+    img.fill(Qt::transparent);
+    QPainter p(&img);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setFont(font);
+    double x = 0;
+    for (int i = 0; i < labels.size(); ++i) {
+        p.setOpacity(labels[i].alpha);
+        QColor bg = style.background;
+        bg.setAlphaF(std::clamp(style.backgroundOpacity, 0.0, 1.0));
+        p.setPen(Qt::NoPen);
+        p.setBrush(bg);
+        const double r = std::min(style.cornerRadius * unit, height / 2);
+        p.drawRoundedRect(QRectF(x, 0, widths[i], height), r, r);
+        p.setPen(Qt::white);
+        p.drawText(QRectF(x, 0, widths[i], height), Qt::AlignCenter, labels[i].text);
+        x += widths[i] + gap;
+    }
+    p.end();
+
+    const double margin = 0.06 * canvas.height();
+    double left = (canvas.width() - img.width()) / 2.0;
+    if (style.position == QLatin1String("bottomLeft"))
+        left = margin;
+    else if (style.position == QLatin1String("bottomRight"))
+        left = canvas.width() - margin - img.width();
+    const double top = style.position == QLatin1String("top") ? margin : canvas.height() - margin - img.height();
+    const QRectF quad(std::round(left), std::round(top), img.width(), img.height());
+
+    upload(m_overlayTex, img.convertToFormat(QImage::Format_RGBA8888), false);
+    m_gl.glBindTexture(GL_TEXTURE_2D, m_overlayTex.id);
+    setRect("uRect", quad.adjusted(-1, -1, 1, 1));
+    m_program->setUniformValue("uRadius", 0.0f);
+    m_program->setUniformValue("uParams", QVector4D(1, 0, 0, 0));
+    draw(kModeSprite, quad);
 }
 
 bool ComposeRenderer::renderFrame(qint64 outputTimeNs, QSize targetSize)
@@ -653,12 +781,15 @@ bool ComposeRenderer::renderFrame(qint64 outputTimeNs, QSize targetSize)
     m_program->setUniformValue("uColorA", QVector4D(0, 0, 0, 1));
 
     const qint64 srcNs = m_plan.timeMap.outputToSource(outputTimeNs);
+    m_zoom = m_camera ? std::max(1.0, m_camera->stateAt(srcNs).scale) : 1.0;
     for (const ComposePlan::Layer &layer : std::as_const(m_plan.layers)) {
         if (layer.screen)
             drawScreenLayer(srcNs, targetSize);
         else
-            drawExtraLayer(layer.streamId, srcNs, targetSize);
+            drawExtraLayer(layer, srcNs, targetSize);
     }
+    if (m_plan.keystrokes)
+        drawKeystrokes(srcNs, targetSize);
 
     m_program->release();
     m_gl.glBindTexture(GL_TEXTURE_2D, 0);
@@ -680,6 +811,51 @@ QImage ComposeRenderer::image()
     m_gl.glPixelStorei(GL_PACK_ALIGNMENT, 4);
     m_gl.glReadPixels(0, 0, out.width(), out.height(), GL_RGBA, GL_UNSIGNED_BYTE, out.bits());
     m_fbo->release();
+    return out;
+}
+
+bool ComposeRenderer::beginReadback(int slot)
+{
+    if (!m_fbo || slot < 0 || slot > 1)
+        return false;
+    ContextScope scope(this);
+    if (!scope.ok())
+        return false;
+    const QSize size = m_fbo->size();
+    const qint64 bytes = qint64(size.width()) * size.height() * 4;
+    if (!m_pbo[slot])
+        m_gl.glGenBuffers(1, &m_pbo[slot]);
+    m_gl.glBindBuffer(GL_PIXEL_PACK_BUFFER, m_pbo[slot]);
+    if (m_pboBytes[slot] != bytes) {
+        m_gl.glBufferData(GL_PIXEL_PACK_BUFFER, bytes, nullptr, GL_STREAM_READ);
+        m_pboBytes[slot] = bytes;
+    }
+    m_fbo->bind();
+    m_gl.glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    m_gl.glReadPixels(0, 0, size.width(), size.height(), GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    m_fbo->release();
+    m_gl.glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    m_pboSize[slot] = size;
+    return true;
+}
+
+QImage ComposeRenderer::finishReadback(int slot)
+{
+    if (slot < 0 || slot > 1 || !m_pbo[slot] || m_pboSize[slot].isEmpty())
+        return {};
+    ContextScope scope(this);
+    if (!scope.ok())
+        return {};
+    QImage out(m_pboSize[slot], QImage::Format_RGBA8888);
+    m_gl.glBindBuffer(GL_PIXEL_PACK_BUFFER, m_pbo[slot]);
+    const void *data = m_gl.glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, m_pboBytes[slot], GL_MAP_READ_BIT);
+    if (data) {
+        std::memcpy(out.bits(), data, size_t(m_pboBytes[slot]));
+        m_gl.glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+    } else {
+        out = QImage();
+    }
+    m_gl.glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     return out;
 }
 

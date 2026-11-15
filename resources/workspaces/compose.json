@@ -16,7 +16,7 @@
             "children": [
               { "panels": [ { "type": "composePreview" } ], "active": 0 },
               { "panels": [ { "type": "composeGraph" } ], "active": 0 },
-              { "panels": [ { "type": "composeInspector" } ], "active": 0 }
+              { "panels": [ { "type": "composeInspector" }, { "type": "exportQueue" } ], "active": 0 }
             ]
           },
           { "panels": [ { "type": "timeStrip" } ], "active": 0 }

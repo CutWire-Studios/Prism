@@ -269,6 +269,9 @@ void ComposeGraphController::closeTake()
     if (m_dirty)
         save();
     m_autosave.stop();
+    m_audio.setMixdown(nullptr);
+    m_mixdown.reset();
+    m_audioKey.clear();
     m_take.reset();
     m_plan = {};
     m_loading = true;
@@ -331,6 +334,7 @@ void ComposeGraphController::rebuildPlan()
     m_plan = ComposePlan::fromGraph(m_graph, *m_take);
     m_renderer.setPlan(m_plan);
     m_time = std::clamp<qint64>(m_time, 0, m_plan.timeMap.outputDurationNs());
+    refreshAudio();
     ++m_revision;
     emit planChanged();
     emit timeChanged();
@@ -408,14 +412,57 @@ void ComposeGraphController::redo()
     m_graph.undoStack()->redo();
 }
 
+QString ComposeGraphController::audioKey() const
+{
+    QStringList parts;
+    for (const AudioMixInput &in : m_plan.audio.inputs)
+        parts << QStringLiteral("%1/%2/%3").arg(in.streamId).arg(in.gainDb).arg(in.mute);
+    parts << QStringLiteral("d%1/%2/%3/%4").arg(m_plan.audio.duck).arg(m_plan.audio.duckAmountDb)
+                 .arg(m_plan.audio.duckAttackMs).arg(m_plan.audio.duckReleaseMs);
+    for (const TimeSegment &seg : m_plan.timeMap.segments())
+        parts << QStringLiteral("%1-%2x%3").arg(seg.srcStartNs).arg(seg.srcEndNs).arg(seg.speed);
+    return parts.join(QLatin1Char(';'));
+}
+
+void ComposeGraphController::refreshAudio()
+{
+    const QString key = audioKey();
+    if (key == m_audioKey)
+        return;
+    m_audioKey = key;
+    m_audio.setMixdown(nullptr);
+    m_mixdown.reset();
+    if (m_playing && !startAudio()) {
+        m_playStartTime = m_time;
+        m_playClock.restart();
+    }
+}
+
+bool ComposeGraphController::startAudio()
+{
+    m_audioDriven = false;
+    if (!m_take || m_plan.audio.inputs.isEmpty())
+        return false;
+    if (!m_mixdown) {
+        auto mixdown = std::make_shared<AudioMixdown>();
+        mixdown->load(*m_take, m_plan.audio, m_plan.timeMap);
+        m_mixdown = mixdown;
+        m_audio.setMixdown(mixdown);
+    }
+    m_audioDriven = m_audio.start(m_time);
+    return m_audioDriven;
+}
+
 void ComposeGraphController::play()
 {
     if (!m_take || playing())
         return;
     if (m_time >= durationNs())
         m_time = 0;
+    m_playing = true;
     m_playStartTime = m_time;
     m_playClock.start();
+    startAudio();
     m_timer.start();
     emit playingChanged();
     emit timeChanged();
@@ -426,6 +473,9 @@ void ComposeGraphController::pause()
     if (!playing())
         return;
     m_timer.stop();
+    m_audio.stop();
+    m_audioDriven = false;
+    m_playing = false;
     emit playingChanged();
 }
 
@@ -437,24 +487,34 @@ void ComposeGraphController::togglePlay()
 void ComposeGraphController::seek(qint64 outputNs)
 {
     const qint64 t = std::clamp<qint64>(outputNs, 0, durationNs());
-    if (playing()) {
-        m_playStartTime = t;
-        m_playClock.restart();
-    }
     if (t == m_time)
         return;
     m_time = t;
+    if (playing()) {
+        m_playStartTime = t;
+        m_playClock.restart();
+        if (m_audioDriven)
+            startAudio();
+    }
     emit timeChanged();
 }
 
 void ComposeGraphController::tick()
 {
-    const qint64 t = m_playStartTime + m_playClock.nsecsElapsed();
-    if (t >= durationNs()) {
+    qint64 t;
+    bool ended;
+    if (m_audioDriven) {
+        t = m_audio.positionNs();
+        ended = m_audio.finished() || t >= durationNs();
+    } else {
+        t = m_playStartTime + m_playClock.nsecsElapsed();
+        ended = t >= durationNs();
+    }
+    if (ended) {
         m_time = durationNs();
         pause();
     } else {
-        m_time = t;
+        m_time = std::max(m_time, t);
     }
     emit timeChanged();
 }

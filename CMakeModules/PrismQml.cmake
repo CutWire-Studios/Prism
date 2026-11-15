@@ -123,6 +123,8 @@ qt_add_qml_module(prism_qml
         src/app/take/RecordPreviewItem.cpp
         include/app/compose/ComposeGraphController.h
         src/app/compose/ComposeGraphController.cpp
+        include/app/compose/ExportQueue.h
+        src/app/compose/ExportQueue.cpp
         include/app/compose/ComposePreviewItem.h
         src/app/compose/ComposePreviewItem.cpp
     QML_FILES

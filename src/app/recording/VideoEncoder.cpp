@@ -7,6 +7,7 @@ extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libavutil/hwcontext.h>
+#include <libavutil/channel_layout.h>
 #include <libavutil/imgutils.h>
 #include <libavutil/opt.h>
 #include <libavutil/error.h>
@@ -191,7 +192,8 @@ bool setupHwFrames(AVCodecContext *ctx, AVBufferRef *device, AVPixelFormat hwPix
 }
 
 // Low-latency, constant-quality settings per vendor, adapted from Drift's export rate control.
-void applyEncoderOptions(AVCodecContext *ctx, HwBackend hw, int codec, AVDictionary **opts)
+void applyEncoderOptions(AVCodecContext *ctx, HwBackend hw, int codec, AVDictionary **opts,
+                         bool highQuality, int threads)
 {
     void *priv = ctx->priv_data;
     const int quality = kCodecs[codec].quality;
@@ -232,21 +234,32 @@ void applyEncoderOptions(AVCodecContext *ctx, HwBackend hw, int codec, AVDiction
 #endif
         break;
     case HwBackend::None:
+        if (threads > 0)
+            ctx->thread_count = threads;
         switch (codec) {
         case CodecHevc:
-            av_dict_set(opts, "preset", "ultrafast", 0);
-            av_dict_set(opts, "tune", "zerolatency", 0);
-            av_dict_set(opts, "x265-params", "log-level=error", 0);
+            av_dict_set(opts, "preset", highQuality ? "medium" : "ultrafast", 0);
+            if (!highQuality)
+                av_dict_set(opts, "tune", "zerolatency", 0);
+            av_dict_set(opts, "x265-params",
+                        threads == 1 ? "log-level=error:frame-threads=1:pools=none" : "log-level=error", 0);
             break;
         case CodecAv1:
             // 10 and up are SVT-AV1's real-time presets.
-            av_dict_set(opts, "preset", "10", 0);
-            av_dict_set(opts, "crf", "35", 0);
+            av_dict_set(opts, "preset", highQuality ? "8" : "10", 0);
+            av_dict_set(opts, "crf", highQuality ? "30" : "35", 0);
             break;
         default:
-            av_dict_set(opts, "preset", "ultrafast", 0);
-            av_dict_set(opts, "tune", "zerolatency", 0);
-            av_dict_set(opts, "profile", "baseline", 0);
+            if (highQuality) {
+                av_dict_set(opts, "preset", "medium", 0);
+                av_dict_set(opts, "crf", "20", 0);
+            } else {
+                av_dict_set(opts, "preset", "ultrafast", 0);
+                av_dict_set(opts, "tune", "zerolatency", 0);
+                av_dict_set(opts, "profile", "baseline", 0);
+            }
+            if (threads > 0)
+                av_dict_set_int(opts, "threads", threads, 0);
             break;
         }
         break;
@@ -308,6 +321,13 @@ bool VideoEncoder::open(const Config &config)
     m_fps = std::max(1, config.fps);
     m_outputPath = config.outputPath;
     m_frameIndex = 0;
+    m_finalMp4 = config.finalMp4;
+    m_highQuality = config.highQuality;
+    m_threads = config.threads;
+    m_audioRate = config.audioSampleRate;
+    m_audioBitrate = config.audioBitrate;
+    m_audioPending.clear();
+    m_audioPts = 0;
 
     // The chosen encoder first, then everything after it in the table as fallbacks, ending at the
     // software encoder. An explicit software choice skips hardware entirely.
@@ -339,11 +359,26 @@ int VideoEncoder::close()
         return 0;
     const int framesWritten = static_cast<int>(m_frameIndex);
     flushEncoder();
+    if (m_audioCtx && framesWritten > 0) {
+        if (!m_audioPending.empty())
+            encodeAudioFrame(m_audioPending.data(), int(m_audioPending.size() / 2));
+        m_audioPending.clear();
+        avcodec_send_frame(m_audioCtx, nullptr);
+        drainAudioPackets();
+    }
     if (m_fmtCtx && framesWritten > 0)
         av_write_trailer(m_fmtCtx);
     cleanup();
     m_open = false;
     return framesWritten;
+}
+
+void VideoEncoder::abort()
+{
+    if (!m_open)
+        return;
+    cleanup();
+    m_open = false;
 }
 
 bool VideoEncoder::submitFrame(const QImage &frame, qint64 ptsIndex)
@@ -441,10 +476,15 @@ bool VideoEncoder::openPipeline() {
         }
     }
 
-    // Fragmented, so an MP4 cut short by a crash or a power loss still plays up to that point.
+    if (m_audioRate > 0 && !openAudio())
+        return false;
+
+    // Fragmented, so an MP4 cut short by a crash or a power loss still plays up to that point;
+    // a finished export is a plain MP4 with its index in front.
     AVDictionary *muxerOpts = nullptr;
     if (m_mp4)
-        av_dict_set(&muxerOpts, "movflags", "frag_keyframe+empty_moov+default_base_moof", 0);
+        av_dict_set(&muxerOpts, "movflags",
+                    m_finalMp4 ? "+faststart" : "frag_keyframe+empty_moov+default_base_moof", 0);
     const int headerRc = avformat_write_header(m_fmtCtx, &muxerOpts);
     av_dict_free(&muxerOpts);
     if (headerRc < 0) {
@@ -529,7 +569,7 @@ bool VideoEncoder::openEncoder(int vendorIndex) {
     }
 
     AVDictionary *opts = nullptr;
-    applyEncoderOptions(m_codecCtx, hw, m_codec, &opts);
+    applyEncoderOptions(m_codecCtx, hw, m_codec, &opts, m_highQuality, m_threads);
     const int rc = avcodec_open2(m_codecCtx, codec, &opts);
     av_dict_free(&opts);
     if (rc < 0) {
@@ -551,6 +591,90 @@ bool VideoEncoder::openEncoder(int vendorIndex) {
     return true;
 }
 
+
+bool VideoEncoder::openAudio()
+{
+    const AVCodec *codec = avcodec_find_encoder(AV_CODEC_ID_AAC);
+    if (!codec) {
+        emit errorOccurred(tr("Could not find an AAC encoder."));
+        return false;
+    }
+    m_audioCtx = avcodec_alloc_context3(codec);
+    m_audioCtx->sample_rate = m_audioRate;
+    m_audioCtx->sample_fmt = AV_SAMPLE_FMT_FLTP;
+    m_audioCtx->bit_rate = m_audioBitrate;
+    m_audioCtx->time_base = AVRational{1, m_audioRate};
+    av_channel_layout_default(&m_audioCtx->ch_layout, 2);
+    if (m_fmtCtx->oformat->flags & AVFMT_GLOBALHEADER)
+        m_audioCtx->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+    if (avcodec_open2(m_audioCtx, codec, nullptr) < 0) {
+        emit errorOccurred(tr("Could not open the AAC encoder."));
+        return false;
+    }
+    m_audioStream = avformat_new_stream(m_fmtCtx, nullptr);
+    if (!m_audioStream) {
+        emit errorOccurred(tr("Could not create audio stream."));
+        return false;
+    }
+    m_audioStream->time_base = m_audioCtx->time_base;
+    avcodec_parameters_from_context(m_audioStream->codecpar, m_audioCtx);
+    m_audioFrame = av_frame_alloc();
+    m_audioFrame->format = AV_SAMPLE_FMT_FLTP;
+    m_audioFrame->sample_rate = m_audioRate;
+    av_channel_layout_default(&m_audioFrame->ch_layout, 2);
+    return true;
+}
+
+bool VideoEncoder::submitAudio(const float *interleaved, qint64 frames)
+{
+    if (!m_open || !m_audioCtx || frames <= 0)
+        return m_open && m_audioCtx;
+    m_audioPending.insert(m_audioPending.end(), interleaved, interleaved + frames * 2);
+    const int size = m_audioCtx->frame_size > 0 ? m_audioCtx->frame_size : 1024;
+    int consumed = 0;
+    bool ok = true;
+    while (ok && m_audioPending.size() - size_t(consumed) * 2 >= size_t(size) * 2) {
+        ok = encodeAudioFrame(m_audioPending.data() + size_t(consumed) * 2, size);
+        consumed += size;
+    }
+    m_audioPending.erase(m_audioPending.begin(), m_audioPending.begin() + std::ptrdiff_t(consumed) * 2);
+    return ok;
+}
+
+bool VideoEncoder::encodeAudioFrame(const float *interleaved, int frames)
+{
+    av_frame_unref(m_audioFrame);
+    m_audioFrame->format = AV_SAMPLE_FMT_FLTP;
+    m_audioFrame->sample_rate = m_audioRate;
+    m_audioFrame->nb_samples = frames;
+    av_channel_layout_default(&m_audioFrame->ch_layout, 2);
+    if (av_frame_get_buffer(m_audioFrame, 0) < 0)
+        return false;
+    auto *left = reinterpret_cast<float *>(m_audioFrame->data[0]);
+    auto *right = reinterpret_cast<float *>(m_audioFrame->data[1]);
+    for (int i = 0; i < frames; ++i) {
+        left[i] = interleaved[i * 2];
+        right[i] = interleaved[i * 2 + 1];
+    }
+    m_audioFrame->pts = m_audioPts;
+    m_audioPts += frames;
+    if (avcodec_send_frame(m_audioCtx, m_audioFrame) < 0)
+        return false;
+    return drainAudioPackets();
+}
+
+bool VideoEncoder::drainAudioPackets()
+{
+    AVPacket *packet = av_packet_alloc();
+    while (avcodec_receive_packet(m_audioCtx, packet) == 0) {
+        av_packet_rescale_ts(packet, m_audioCtx->time_base, m_audioStream->time_base);
+        packet->stream_index = m_audioStream->index;
+        av_interleaved_write_frame(m_fmtCtx, packet);
+        av_packet_unref(packet);
+    }
+    av_packet_free(&packet);
+    return true;
+}
 
 bool VideoEncoder::flushEncoder() {
     // Nothing to drain, and h264_vaapi crashes when flushed before its first frame.
@@ -597,6 +721,11 @@ bool VideoEncoder::sendFrame(AVFrame *frame) {
 
 
 void VideoEncoder::cleanup() {
+    if (m_audioFrame)
+        av_frame_free(&m_audioFrame);
+    if (m_audioCtx)
+        avcodec_free_context(&m_audioCtx);
+    m_audioStream = nullptr;
     if (m_hwFrame)
         av_frame_free(&m_hwFrame);
     av_buffer_unref(&m_hwDevice);

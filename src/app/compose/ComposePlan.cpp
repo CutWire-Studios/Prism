@@ -120,6 +120,16 @@ struct Resolver {
             }
             camera(1);
             upstream(0);
+        } else if (n->type == QLatin1String("PipPlace")) {
+            const qsizetype before = plan.layers.size();
+            camera(1);
+            upstream(0);
+            if (plan.layers.size() > before && !plan.layers.last().screen)
+                plan.layers.last().pip = PipPlacement::fromParams(n->params);
+        } else if (n->type == QLatin1String("KeystrokeOverlay")) {
+            if (!plan.keystrokes && n->params.value(QStringLiteral("enabled")).toBool())
+                plan.keystrokes = KeystrokeOverlay::fromParams(n->params);
+            upstream(0);
         } else if (n->type == QLatin1String("TimeMap")) {
             if (!timeMapNode)
                 timeMapNode = n->id;
@@ -127,6 +137,35 @@ struct Resolver {
         } else if (n->type == QLatin1String("Layer")) {
             for (int port = 0; port < 4; ++port)
                 upstream(port);
+        }
+    }
+
+    void resolveAudio(const ComposeGraph::Node &exportNode)
+    {
+        const auto e = graph.edgeInto(exportNode.id, 1);
+        const ComposeGraph::Node *n = e ? graph.node(e->fromNode) : nullptr;
+        if (!n)
+            return;
+        const auto streamOf = [](const ComposeGraph::Node &audioIn) {
+            return audioIn.params.value(QStringLiteral("streamId")).toString();
+        };
+        if (n->type == QLatin1String("AudioIn")) {
+            plan.audio.inputs << AudioMixInput{streamOf(*n), 0, false};
+        } else if (n->type == QLatin1String("AudioMix")) {
+            const QVariantMap &p = n->params;
+            for (int port = 0; port < 4; ++port) {
+                const auto in = graph.edgeInto(n->id, port);
+                const ComposeGraph::Node *src = in ? graph.node(in->fromNode) : nullptr;
+                if (!src || src->type != QLatin1String("AudioIn"))
+                    continue;
+                plan.audio.inputs << AudioMixInput{streamOf(*src),
+                                                   p.value(QStringLiteral("gain%1").arg(port + 1)).toDouble(),
+                                                   p.value(QStringLiteral("mute%1").arg(port + 1)).toBool()};
+            }
+            plan.audio.duck = p.value(QStringLiteral("ducking")).toBool();
+            plan.audio.duckAmountDb = p.value(QStringLiteral("duckAmountDb"), plan.audio.duckAmountDb).toDouble();
+            plan.audio.duckAttackMs = p.value(QStringLiteral("duckAttackMs"), plan.audio.duckAttackMs).toDouble();
+            plan.audio.duckReleaseMs = p.value(QStringLiteral("duckReleaseMs"), plan.audio.duckReleaseMs).toDouble();
         }
     }
 
@@ -283,11 +322,15 @@ ComposePlan ComposePlan::fromGraph(const ComposeGraph &graph, const ComposeTake 
     plan.exportSettings.height = ep.value(QStringLiteral("height"), plan.exportSettings.height).toInt();
     plan.exportSettings.fps = ep.value(QStringLiteral("fps"), plan.exportSettings.fps).toInt();
     plan.exportSettings.codec = ep.value(QStringLiteral("codec"), plan.exportSettings.codec).toString();
+    plan.exportSettings.deterministic = ep.value(QStringLiteral("deterministic"), false).toBool();
+    plan.exportSettings.gifDither = ep.value(QStringLiteral("gifDither"), plan.exportSettings.gifDither).toString();
+    plan.exportSettings.gifLoop = ep.value(QStringLiteral("gifLoop"), true).toBool();
 
     Resolver r{graph, plan};
     if (const auto e = graph.edgeInto(exportNode->id, 0))
         r.video(e->fromNode);
     r.resolveCamera();
+    r.resolveAudio(*exportNode);
 
     const ComposeGraph::Node *tm = graph.node(r.timeMapNode);
     if (!tm)
@@ -332,10 +375,6 @@ void buildGraph(ComposeGraph &graph, const ComposeTake &take)
     const int spring = add("SpringCamera", 520, 220);
     const int cursor = add("CursorRender", 780, 0);
     const int frame = add("Frame", 1040, 0);
-    const int timeMap = add("TimeMap", 1300, 0,
-                            {{QStringLiteral("segments"),
-                              TimeMap::wholeTake(take.startNs(), take.endNs()).toVariant()}});
-    const int exportNode = add("Export", 1560, 0, exportParams);
 
     graph.connectPorts(screenIn, 0, cursor, 0);
     graph.connectPorts(cursorIn, 0, zoom, 0);
@@ -345,8 +384,74 @@ void buildGraph(ComposeGraph &graph, const ComposeTake &take)
     graph.connectPorts(spring, 0, cursor, 2);
     graph.connectPorts(spring, 0, frame, 1);
     graph.connectPorts(cursor, 0, frame, 0);
-    graph.connectPorts(frame, 0, timeMap, 0);
+
+    struct Pip {
+        const TakeStream *stream;
+        QVariantMap params;
+        int z;
+    };
+    QList<Pip> pips;
+    for (const TakeStream &s : take.manifest.streams) {
+        if (s.role != TakeStream::Source || pips.size() >= 3)
+            continue;
+        Pip pip{&s, {}, int(pips.size()) + 1};
+        for (const QVariant &v : take.manifest.layout) {
+            const QVariantMap entry = v.toMap();
+            if (entry.value(QStringLiteral("streamId")).toString() != s.id)
+                continue;
+            for (const char *key : {"x", "y", "w", "h"})
+                pip.params.insert(QLatin1String(key), entry.value(QLatin1String(key)).toDouble());
+            pip.params.insert(QStringLiteral("shape"),
+                              entry.value(QStringLiteral("shape"), QStringLiteral("rounded")).toString());
+            pip.z = entry.value(QStringLiteral("z"), pip.z).toInt();
+        }
+        pips << pip;
+    }
+    std::stable_sort(pips.begin(), pips.end(), [](const Pip &a, const Pip &b) { return a.z < b.z; });
+
+    int top = frame;
+    if (!pips.isEmpty()) {
+        const int layer = add("Layer", 1300, 0);
+        graph.connectPorts(frame, 0, layer, 0);
+        for (int i = 0; i < pips.size(); ++i) {
+            const int src = add("SourceIn", 780, 440 + i * 150, {{QStringLiteral("streamId"), pips[i].stream->id}});
+            const int pip = add("PipPlace", 1040, 440 + i * 150, pips[i].params);
+            graph.connectPorts(src, 0, pip, 0);
+            graph.connectPorts(spring, 0, pip, 1);
+            graph.connectPorts(pip, 0, layer, i + 1);
+        }
+        top = layer;
+    }
+    const bool hasKeys = std::any_of(take.manifest.streams.begin(), take.manifest.streams.end(),
+                                     [](const TakeStream &s) { return s.role == TakeStream::Keys; });
+    if (hasKeys) {
+        const int keysIn = add("KeysIn", 1300, 220);
+        const int overlay = add("KeystrokeOverlay", 1560, 220, {{QStringLiteral("enabled"), false}});
+        graph.connectPorts(top, 0, overlay, 0);
+        graph.connectPorts(keysIn, 0, overlay, 1);
+        top = overlay;
+    }
+    const int timeMap = add("TimeMap", 1820, 0,
+                            {{QStringLiteral("segments"),
+                              TimeMap::wholeTake(take.startNs(), take.endNs()).toVariant()}});
+    const int exportNode = add("Export", 2080, 0, exportParams);
+    graph.connectPorts(top, 0, timeMap, 0);
     graph.connectPorts(timeMap, 0, exportNode, 0);
+
+    QList<const TakeStream *> stems;
+    for (const TakeStream &s : take.manifest.streams) {
+        if ((s.role == TakeStream::Mic || s.role == TakeStream::System) && stems.size() < 4)
+            stems << &s;
+    }
+    if (!stems.isEmpty()) {
+        const bool both = stems.size() > 1 && stems.first()->role != stems.last()->role;
+        const int mix = add("AudioMix", 1820, 220, {{QStringLiteral("ducking"), both}});
+        for (int i = 0; i < stems.size(); ++i) {
+            const int in = add("AudioIn", 1560, 440 + i * 110, {{QStringLiteral("streamId"), stems[i]->id}});
+            graph.connectPorts(in, 0, mix, i);
+        }
+        graph.connectPorts(mix, 0, exportNode, 1);
+    }
 
     graph.setParamSilently(zoom, QStringLiteral("regions"),
                            ComposeParams::regionsToVariant(regenerateZoom(graph, take, zoom)));

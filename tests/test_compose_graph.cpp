@@ -1,6 +1,9 @@
 #include "ComposeTakeFixture.h"
 
 #include "app/compose/ComposeGraphController.h"
+#include "app/compose/ExportQueue.h"
+#include "app/compose/KeystrokeOverlay.h"
+#include "app/compose/PipPlacement.h"
 
 #include <QJsonDocument>
 #include <QSignalSpy>
@@ -273,6 +276,166 @@ private slots:
         QCOMPARE(c.currentTimeNs(), c.durationNs());
         c.seek(-5);
         QCOMPARE(c.currentTimeNs(), qint64(0));
+    }
+
+    void defaultGraphHasPipsAudioAndKeys()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QVERIFY(ComposeFixture::writeFullTake(dir.path()));
+        ComposeGraphController c;
+        QVERIFY(c.openTake(dir.path()));
+
+        QMap<QString, int> count;
+        for (const ComposeGraph::Node &n : c.graph()->nodes())
+            ++count[n.type];
+        QCOMPARE(count.value(QStringLiteral("PipPlace")), 1);
+        QCOMPARE(count.value(QStringLiteral("SourceIn")), 1);
+        QCOMPARE(count.value(QStringLiteral("AudioIn")), 2);
+        QCOMPARE(count.value(QStringLiteral("AudioMix")), 1);
+        QCOMPARE(count.value(QStringLiteral("KeystrokeOverlay")), 1);
+        QCOMPARE(count.value(QStringLiteral("Layer")), 1);
+
+        const ComposePlan &plan = c.plan();
+        QCOMPARE(plan.layers.size(), 2);
+        QVERIFY(plan.layers.at(0).screen && !plan.layers.at(0).pip);
+        QVERIFY(!plan.layers.at(1).screen && plan.layers.at(1).pip);
+        const PipStyle &pip = *plan.layers.at(1).pip;
+        QCOMPARE(pip.rect, QRectF(0.6, 0.55, 0.3, 0.4));
+        QCOMPARE(pip.shape, QStringLiteral("circle"));
+        QVERIFY(!plan.keystrokes);      // off until the node is enabled
+        QCOMPARE(plan.audio.inputs.size(), 2);
+        QVERIFY(plan.audio.duck);
+
+        int overlay = 0;
+        for (const ComposeGraph::Node &n : c.graph()->nodes()) {
+            if (n.type == QLatin1String("KeystrokeOverlay"))
+                overlay = n.id;
+        }
+        QVERIFY(c.setParam(overlay, QStringLiteral("enabled"), true));
+        QVERIFY(c.plan().keystrokes);
+        QVERIFY(c.setParam(c.graph()->firstOfType(QStringLiteral("AudioMix"))->id, QStringLiteral("mute2"), true));
+        QVERIFY(c.plan().audio.inputs.at(1).mute);
+    }
+
+    void pipPlacementIsAPureFunction()
+    {
+        PipStyle s;
+        s.rect = QRectF(0.7, 0.7, 0.25, 0.25);
+        s.shape = QStringLiteral("rounded");
+        const QSizeF canvas(1600, 900);
+
+        const QRectF plain = PipPlacement::rectAt(s, 0, 1.0, 16.0 / 9.0, canvas);
+        QCOMPARE(plain, PipPlacement::rectAt(s, 123456, 1.0, 16.0 / 9.0, canvas));
+        QVERIFY(std::abs(plain.width() / plain.height() - 16.0 / 9.0) < 1e-9);
+        QVERIFY(plain.right() <= 0.95 * 1600 + 1e-6);
+
+        s.shape = QStringLiteral("circle");
+        const QRectF circle = PipPlacement::rectAt(s, 0, 1.0, 16.0 / 9.0, canvas);
+        QCOMPARE(circle.width(), circle.height());
+
+        s.snap = QStringLiteral("tl");
+        s.margin = 0.05;
+        const QRectF snapped = PipPlacement::rectAt(s, 0, 1.0, 1.0, canvas);
+        QVERIFY(std::abs(snapped.left() - 45) < 1e-9 && std::abs(snapped.top() - 45) < 1e-9);
+        s.snap = QStringLiteral("br");
+        const QRectF corner = PipPlacement::rectAt(s, 0, 1.0, 1.0, canvas);
+        QVERIFY(std::abs(corner.right() - (1600 - 45)) < 1e-9 && std::abs(corner.bottom() - (900 - 45)) < 1e-9);
+
+        s.snap = QStringLiteral("none");
+        s.sizeScale = 2.0;
+        QVERIFY(PipPlacement::rectAt(s, 0, 1.0, 1.0, canvas).width() > circle.width() * 1.9);
+        s.sizeScale = 1.0;
+        s.reactToZoom = true;
+        QVERIFY(PipPlacement::rectAt(s, 0, 3.0, 1.0, canvas).width() < PipPlacement::rectAt(s, 0, 1.0, 1.0, canvas).width());
+
+        s.reactToZoom = false;
+        s.keyframes = {{1'000'000'000, QRectF(0.1, 0.1, 0.2, 0.2)}, {3'000'000'000, QRectF(0.5, 0.5, 0.2, 0.2)}};
+        QCOMPARE(PipPlacement::rectAt(s, 0, 1.0, 1.0, canvas).center(), PipPlacement::rectAt(s, 1'000'000'000, 1.0, 1.0, canvas).center());
+        const QPointF mid = PipPlacement::rectAt(s, 2'000'000'000, 1.0, 1.0, canvas).center();
+        QVERIFY(std::abs(mid.x() - 0.4 * 1600) < 1e-6 && std::abs(mid.y() - 0.4 * 900) < 1e-6);
+        QCOMPARE(PipPlacement::rectAt(s, 9'000'000'000, 1.0, 1.0, canvas).center(), QPointF(0.6 * 1600, 0.6 * 900));
+    }
+
+    void keystrokeShortcutFilterAndGrouping()
+    {
+        const auto key = [](qint64 ms, int k, int mods, const QString &text, bool down = true) {
+            return KeyEvent{ms * 1'000'000, down, k, mods, text};
+        };
+        QVector<KeyEvent> keys = {
+            key(100, Qt::Key_Control, Qt::ControlModifier, {}),
+            key(200, Qt::Key_S, Qt::ControlModifier | Qt::ShiftModifier, {}),
+            key(250, Qt::Key_S, Qt::ControlModifier | Qt::ShiftModifier, {}, false),
+            key(300, Qt::Key_Shift, Qt::ShiftModifier, {}),
+            key(400, Qt::Key_A, Qt::ShiftModifier, QStringLiteral("A")),
+            key(5000, Qt::Key_H, 0, QStringLiteral("h")),
+            key(5200, Qt::Key_I, 0, QStringLiteral("i")),
+            key(5400, Qt::Key_Exclam, 0, QStringLiteral("!")),
+            key(5500, Qt::Key_Backspace, 0, {}),
+            key(5700, Qt::Key_Space, 0, QStringLiteral(" ")),
+            key(5900, Qt::Key_Y, 0, QStringLiteral("y")),
+            key(7500, Qt::Key_Z, 0, QStringLiteral("z")),
+        };
+        QVERIFY(KeystrokeOverlay::isShortcut(keys[1]));
+        QVERIFY(!KeystrokeOverlay::isShortcut(keys[0]));    // a lone modifier
+        QVERIFY(!KeystrokeOverlay::isShortcut(keys[2]));    // key release
+        QVERIFY(!KeystrokeOverlay::isShortcut(keys[4]));    // Shift alone is typing
+        QVERIFY(KeystrokeOverlay::isPrintable(keys[4]));
+        QVERIFY(!KeystrokeOverlay::isPrintable(keys[1]));
+        QCOMPARE(KeystrokeOverlay::comboText(keys[1]), QStringLiteral("Ctrl+Shift+S"));
+
+        KeystrokeStyle shortcuts;
+        const auto only = KeystrokeOverlay::buildSpans(keys, shortcuts);
+        QCOMPARE(only.size(), 1);
+        QCOMPARE(only.first().states, QStringList{QStringLiteral("Ctrl+Shift+S")});
+        QCOMPARE(KeystrokeOverlay::labelsAt(only, shortcuts, 150'000'000).size(), 0);
+        const auto shown = KeystrokeOverlay::labelsAt(only, shortcuts, 1'000'000'000);
+        QCOMPARE(shown.size(), 1);
+        QCOMPARE(shown.first().alpha, 1.0);
+        const auto fading = KeystrokeOverlay::labelsAt(only, shortcuts, 200'000'000 + 1'500'000'000 - 100'000'000);
+        QCOMPARE(fading.size(), 1);
+        QVERIFY(fading.first().alpha > 0 && fading.first().alpha < 1);
+        QCOMPARE(KeystrokeOverlay::labelsAt(only, shortcuts, 1'800'000'000).size(), 0);
+
+        KeystrokeStyle typing;
+        typing.mode = QStringLiteral("typing");
+        const auto words = KeystrokeOverlay::buildSpans(keys, typing);
+        QStringList finals;
+        for (const KeystrokeSpan &s : words)
+            finals << s.states.last();
+        QCOMPARE(finals, QStringList({QStringLiteral("Ctrl+Shift+S"), QStringLiteral("A"), QStringLiteral("hi"),
+                                      QStringLiteral("y"), QStringLiteral("z")}));
+        const KeystrokeSpan &hi = words.at(2);
+        QCOMPARE(hi.states, QStringList({QStringLiteral("h"), QStringLiteral("hi"), QStringLiteral("hi!"), QStringLiteral("hi")}));
+        QCOMPARE(KeystrokeOverlay::labelsAt(words, typing, 5'300'000'000).first().text, QStringLiteral("hi"));
+        QCOMPARE(KeystrokeOverlay::labelsAt(words, typing, 5'450'000'000).first().text, QStringLiteral("hi!"));
+        QCOMPARE(KeystrokeOverlay::labelsAt(words, typing, 5'450'000'000, 1).size(), 1);
+        QCOMPARE(KeystrokeOverlay::labelsAt(words, typing, 5'450'000'000), KeystrokeOverlay::labelsAt(words, typing, 5'450'000'000));
+    }
+
+    void exportQueueRunsAJob()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QVERIFY(ComposeFixture::writeFullTake(dir.path()));
+        ComposeGraphController c;
+        QVERIFY(c.openTake(dir.path()));
+        auto offscreen = ComposeRenderer::createSurface();
+        if (!offscreen->isValid())
+            QSKIP("No OpenGL context available in this environment");
+
+        ExportQueue queue;
+        QVERIFY(!queue.enqueueFrom(nullptr, QString()));
+        const QString out = dir.filePath(QStringLiteral("exports/clip"));
+        QVERIFY(queue.enqueueFrom(&c, out));
+        QCOMPARE(queue.rowCount(), 1);
+        QVERIFY(queue.busy());
+        QCOMPARE(queue.data(queue.index(0), ExportQueue::PathRole).toString(), out + QStringLiteral(".mp4"));
+        QTRY_COMPARE_WITH_TIMEOUT(queue.data(queue.index(0), ExportQueue::StateRole).toString(), QStringLiteral("done"), 60000);
+        QVERIFY(QFileInfo(out + QStringLiteral(".mp4")).size() > 0);
+        QVERIFY(!queue.busy());
+        queue.clearFinished();
+        QCOMPARE(queue.rowCount(), 0);
     }
 };
 

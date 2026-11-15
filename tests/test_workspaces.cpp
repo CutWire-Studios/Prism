@@ -58,7 +58,7 @@ private slots:
         QCOMPARE(all.at(2).toMap().value(QStringLiteral("id")).toString(), QStringLiteral("compose"));
         const QVariantMap compose = store.workspace(QStringLiteral("compose"));
         QCOMPARE(store.validate(compose), QString());
-        for (const char *panel : {"composeGraph", "composePreview", "timeStrip", "composeInspector"})
+        for (const char *panel : {"composeGraph", "composePreview", "timeStrip", "composeInspector", "exportQueue"})
             QCOMPARE(store.workspaceWithPanel(QLatin1String(panel)), QStringLiteral("compose"));
     }
 

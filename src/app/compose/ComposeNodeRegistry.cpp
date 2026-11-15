@@ -196,6 +196,60 @@ QList<ComposeNodeDescriptor> build()
     d.params << listP("segments");
     out << d;
 
+    d = node("PipPlace", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Pip Place"), QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Style"));
+    d.inputs << port("video", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Video"), Port::Video)
+             << port("camera", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Camera"), Port::CameraTrack);
+    d.outputs << port("video", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Video"), Port::Video);
+    d.params << realP("x", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "X"), 0.7, -0.5, 1.5)
+             << realP("y", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Y"), 0.7, -0.5, 1.5)
+             << realP("w", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Width"), 0.25, 0.02, 2.0)
+             << realP("h", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Height"), 0.25, 0.02, 2.0)
+             << enumP("shape", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Shape"), "rounded",
+                      {{"rect", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Rectangle")}, {"rounded", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Rounded")}, {"circle", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Circle")}})
+             << realP("cornerRadius", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Corner radius"), 16.0, 0.0, 120.0, 1.0)
+             << realP("sizeScale", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Size"), 1.0, 0.25, 3.0)
+             << enumP("snap", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Snap to corner"), "none",
+                      {{"none", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "None")}, {"tl", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Top left")}, {"tr", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Top right")}, {"bl", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Bottom left")}, {"br", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Bottom right")}})
+             << realP("margin", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Margin"), 0.03, 0.0, 0.2)
+             << boolP("mirror", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Mirror"), false)
+             << textP(P::Color, "borderColor", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Border colour"), QStringLiteral("#ffffff"))
+             << realP("borderWidth", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Border width"), 0.0, 0.0, 20.0, 0.5)
+             << realP("shadowSize", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Shadow size"), 20.0, 0.0, 200.0, 1.0)
+             << boolP("reactToZoom", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Shrink while zoomed"), false)
+             << listP("keyframes");
+    out << d;
+
+    d = node("KeystrokeOverlay", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Keystroke Overlay"), QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Overlay"));
+    d.inputs << port("video", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Video"), Port::Video) << port("keys", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Keys"), Port::Keys);
+    d.outputs << port("video", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Video"), Port::Video);
+    d.params << boolP("enabled", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Enabled"), true)
+             << enumP("mode", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Mode"), "shortcuts",
+                      {{"shortcuts", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Shortcuts only")}, {"typing", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "All typing")}})
+             << enumP("position", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Position"), "bottom",
+                      {{"bottom", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Bottom")}, {"top", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Top")}, {"bottomLeft", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Bottom left")}, {"bottomRight", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Bottom right")}})
+             << realP("fontSize", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Font size"), 28.0, 10.0, 120.0, 1.0)
+             << textP(P::Color, "background", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Background"), QStringLiteral("#15151a"))
+             << realP("backgroundOpacity", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Background opacity"), 0.75, 0.0, 1.0)
+             << realP("cornerRadius", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Corner radius"), 14.0, 0.0, 60.0, 1.0)
+             << intP("lingerMs", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Linger (ms)"), 1500, 200, 10000);
+    out << d;
+
+    d = node("AudioMix", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Audio Mix"), QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Audio"));
+    d.inputs << port("in1", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Audio 1"), Port::Audio) << port("in2", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Audio 2"), Port::Audio)
+             << port("in3", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Audio 3"), Port::Audio) << port("in4", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Audio 4"), Port::Audio);
+    d.outputs << port("audio", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Audio"), Port::Audio);
+    for (int i = 1; i <= 4; ++i) {
+        const QByteArray gain = "gain" + QByteArray::number(i);
+        const QByteArray mute = "mute" + QByteArray::number(i);
+        d.params << realP(gain.constData(), QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Gain (dB)"), 0.0, -60.0, 24.0, 0.5)
+                 << boolP(mute.constData(), QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Mute"), false);
+    }
+    d.params << boolP("ducking", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Duck system audio under mic"), false)
+             << realP("duckAmountDb", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Duck amount (dB)"), 12.0, 0.0, 40.0, 0.5)
+             << intP("duckAttackMs", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Duck attack (ms)"), 40, 1, 2000)
+             << intP("duckReleaseMs", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Duck release (ms)"), 350, 1, 5000);
+    out << d;
+
     d = node("Layer", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Layer"), QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Style"));
     d.inputs << port("layer0", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Bottom"), Port::Video) << port("layer1", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Layer 2"), Port::Video)
              << port("layer2", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Layer 3"), Port::Video) << port("layer3", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Top"), Port::Video);
@@ -209,7 +263,12 @@ QList<ComposeNodeDescriptor> build()
              << intP("height", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Height"), 1080, 16, 4320)
              << intP("fps", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Frame rate"), 30, 1, 120)
              << enumP("codec", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Codec"), "h264",
-                      {{"h264", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "H.264")}, {"hevc", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "HEVC")}, {"av1", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "AV1")}});
+                      {{"h264", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "H.264")}, {"hevc", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "HEVC")}, {"av1", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "AV1")}})
+             << boolP("deterministic", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Reproducible encode"), false)
+             << enumP("gifDither", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "GIF dithering"), "sierra2_4a",
+                      {{"none", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "None")}, {"bayer", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Bayer")},
+                       {"floyd_steinberg", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Floyd-Steinberg")}, {"sierra2_4a", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "Sierra Lite")}})
+             << boolP("gifLoop", QT_TRANSLATE_NOOP("ComposeNodeRegistry", "GIF loops"), true);
     out << d;
 
     return out;

@@ -46,6 +46,7 @@ const PanelType kPanelTypes[] = {
     {"composePreview", QT_TRANSLATE_NOOP("WorkspaceStore", "Compose Preview")},
     {"timeStrip", QT_TRANSLATE_NOOP("WorkspaceStore", "Time Strip")},
     {"composeInspector", QT_TRANSLATE_NOOP("WorkspaceStore", "Compose Inspector")},
+    {"exportQueue", QT_TRANSLATE_NOOP("WorkspaceStore", "Export Queue")},
 };
 
 bool isKnownType(const QString &type)

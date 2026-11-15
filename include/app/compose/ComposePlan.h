@@ -3,6 +3,8 @@
 #include "app/compose/AutoZoom.h"
 #include "app/compose/ComposeGraph.h"
 #include "app/compose/CursorTrack.h"
+#include "app/compose/KeystrokeOverlay.h"
+#include "app/compose/PipPlacement.h"
 #include "app/compose/SpringCamera.h"
 #include "app/compose/TimeMap.h"
 #include "app/take/TakeManifest.h"
@@ -61,6 +63,24 @@ struct ExportSettings {
     int     height = 1080;
     int     fps = 30;
     QString codec = QStringLiteral("h264");
+    bool    deterministic = false;      // software encode on one thread
+    QString gifDither = QStringLiteral("sierra2_4a");
+    bool    gifLoop = true;
+};
+
+struct AudioMixInput {
+    QString streamId;
+    double  gainDb = 0;
+    bool    mute = false;
+};
+
+/// Which stems make the soundtrack and how they are balanced. System audio ducks under the mic.
+struct AudioMixPlan {
+    QList<AudioMixInput> inputs;
+    bool   duck = false;
+    double duckAmountDb = 12;
+    double duckAttackMs = 40;
+    double duckReleaseMs = 350;
 };
 
 /// What the renderer needs, resolved from the graph.
@@ -68,6 +88,7 @@ struct ComposePlan {
     struct Layer {
         bool    screen = true;
         QString streamId;
+        std::optional<PipStyle> pip;    // routed through a PipPlace; otherwise drawn full canvas
     };
 
     QList<Layer> layers;                    // bottom to top
@@ -77,7 +98,9 @@ struct ComposePlan {
     SpringParams spring;
     bool hasCamera = false;
     bool springUsesCursor = false;
+    std::optional<KeystrokeStyle> keystrokes;
     TimeMap timeMap;
+    AudioMixPlan audio;
     ExportSettings exportSettings;
 
     /// A graph that is not connected to an Export node yields an empty plan.
@@ -96,7 +119,9 @@ namespace ComposeDefaults {
 
 /// Replaces the graph with ScreenIn, CursorIn, AutoZoom, SpringCamera, CursorRender, Frame,
 /// TimeMap and Export, wired up, with the TimeMap covering the whole take and AutoZoom's regions
-/// generated. The undo stack is left empty.
+/// generated. A PipPlace per extra source stream (placed from the take's layout, at most three,
+/// joined by a Layer), a disabled KeystrokeOverlay when the take logged keys, and an AudioIn per
+/// stem into an AudioMix are added when the take has them. The undo stack is left empty.
 void buildGraph(ComposeGraph &graph, const ComposeTake &take);
 
 /// Regions regenerated from the take's cursor log with the node's current settings. Locked and

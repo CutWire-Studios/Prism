@@ -29,6 +29,7 @@ Item {
     Component { id: composePreviewC; ComposePreviewPanel {} }
     Component { id: timeStripC; TimeStripPanel {} }
     Component { id: composeInspectorC; ComposeInspectorPanel {} }
+    Component { id: exportQueueC; ExportQueuePanel {} }
 
     function componentFor(type) {
         switch (type) {
@@ -50,6 +51,7 @@ Item {
         case "composePreview": return composePreviewC
         case "timeStrip": return timeStripC
         case "composeInspector": return composeInspectorC
+        case "exportQueue": return exportQueueC
         }
         return null
     }

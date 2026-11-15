@@ -1464,7 +1464,163 @@ beat · kick · tempo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Pip Place</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>X</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Y</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rounded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snap to corner</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mirror</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shrink while zoomed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keystroke Overlay</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enabled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shortcuts only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All typing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Background opacity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Linger (ms)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio Mix</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio 1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio 2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio 3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio 4</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gain (dB)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duck system audio under mic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duck amount (dB)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duck attack (ms)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duck release (ms)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reproducible encode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GIF dithering</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bayer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Floyd-Steinberg</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sierra Lite</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GIF loops</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1674,6 +1830,92 @@ beat · kick · tempo</source>
     </message>
     <message>
         <source>This build has no libevdev support, so clicks and keystrokes cannot be recorded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ExportQueue</name>
+    <message>
+        <source>Open a take first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect the graph to the Export node first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not create the folder for %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not start the export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ExportQueuePanel</name>
+    <message>
+        <source>%1 left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exporting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No exports</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export the open take as MP4 or GIF</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open a take from the Takes panel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show in file manager</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove from list</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4091,6 +4333,57 @@ beat · kick · tempo</source>
     </message>
     <message>
         <source>Requires OBS Studio with obs-websocket enabled (Tools, WebSocket Server Settings).</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>OfflineRenderer</name>
+    <message>
+        <source>There is nothing to export.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No OpenGL context is available for rendering.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not start the encoder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rendering a frame failed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Encoding failed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The encoder wrote %1 of %2 frames.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not build the GIF palette filter.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not build the GIF palette.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not build the GIF filter.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not create the GIF writer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not open the GIF file: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The GIF has %1 of %2 frames.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7856,6 +8149,18 @@ Continue anyway? Your phone may not be able to connect.</source>
         <source>Could not create color converter.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Could not find an AAC encoder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not open the AAC encoder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not create audio stream.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>WebRtcSourceDialog</name>
@@ -8079,6 +8384,10 @@ Continue anyway? Your phone may not be able to connect.</source>
     </message>
     <message>
         <source>Compose Inspector</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export Queue</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
