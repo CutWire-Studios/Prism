@@ -311,6 +311,8 @@ void VideoDecoder::close()
     if (m_fmt)
         avformat_close_input(&m_fmt);
     m_streamIndex = -1;
+    m_decodeAtHave = false;
+    m_decodeAtLast = {};
     m_codedSize = {};
     m_rotation = 0;
     m_sar = {1, 1};
@@ -381,6 +383,51 @@ bool VideoDecoder::popUpTo(double seconds, DecodedVideoFrame &out)
     if (got)
         m_wake.notify_all();
     return got;
+}
+
+bool VideoDecoder::decodeAt(double seconds, DecodedVideoFrame &out, int timeoutMs)
+{
+    if (!m_fmt)
+        return false;
+    constexpr int64_t kContinueWindowUs = 2'000'000;
+    const int64_t targetUs = int64_t(qMax(0.0, seconds) * 1e6);
+    const bool ahead = m_decodeAtHave && targetUs >= m_decodeAtLast.ptsUs
+        && targetUs - m_decodeAtLast.ptsUs < kContinueWindowUs;
+    if (ahead && targetUs < m_decodeAtLast.ptsUs + m_frameDurationUs) {
+        out = m_decodeAtLast;
+        return true;
+    }
+    if (!ahead) {
+        seek(seconds);
+        m_decodeAtHave = false;
+    }
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs);
+    DecodedVideoFrame latest;
+    bool have = ahead;
+    if (ahead)
+        latest = m_decodeAtLast;
+    for (;;) {
+        DecodedVideoFrame f;
+        if (popNext(f, 20)) {
+            const bool covers = f.ptsUs + m_frameDurationUs > targetUs;
+            latest = std::move(f);
+            have = true;
+            if (covers)
+                break;
+            continue;
+        }
+        if (drained())
+            break;
+        if (std::chrono::steady_clock::now() >= deadline)
+            return false;
+    }
+    if (!have)
+        return false;
+    m_decodeAtLast = latest;
+    m_decodeAtHave = true;
+    out = std::move(latest);
+    return true;
 }
 
 bool VideoDecoder::drained() const
@@ -701,7 +748,7 @@ bool VideoDecoder::tryOpenHardwareDecoder()
         return false;
 
     const Mode decodeMode = mode();
-    if (decodeMode == Mode::Software)
+    if (m_softwareOnly || decodeMode == Mode::Software)
         return false;
     if (decodeMode == Mode::Auto && !hardwareDecodeIsWorthIt() && !zeroCopyProven())
         return false;

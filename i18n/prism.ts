@@ -1104,6 +1104,454 @@ beat · kick · tempo</source>
     </message>
 </context>
 <context>
+    <name>ComposeGraph</name>
+    <message>
+        <source>Add node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit parameter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Missing graph version</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The graph was saved by a newer version</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown node type &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duplicate node id</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invalid connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ComposeGraphController</name>
+    <message>
+        <source>The take has no screen stream</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ComposeGraphPanel</name>
+    <message>
+        <source>No take open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open a take from the Takes panel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Undo (Ctrl+Z)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Redo (Ctrl+Shift+Z)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete selected node (Delete)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Frame all</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ComposeInspectorPanel</name>
+    <message>
+        <source>No node selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No take open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select a node in the graph to edit it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open a take from the Takes panel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This node has no settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n item(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ComposeNodeRegistry</name>
+    <message>
+        <source>Screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Input</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cursor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keys</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auto Zoom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Camera track</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cluster radius</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cluster gap (ms)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lead (ms)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hold (ms)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Minimum zoom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Maximum zoom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Margin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Merge gap (ms)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Include hovers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dwell speed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dwell time (ms)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Minimum clicks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Regenerate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spring Camera</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Position response (s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Zoom response (s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Safe zone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cursor Render</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Overlay</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recorded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Smoothing (ms)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fade when idle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Idle after (s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Click ripple</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ring</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Filled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ripple colour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ripple duration (ms)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gradient</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blurred screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Second colour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gradient angle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Padding</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Corner radius</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shadow size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shadow opacity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Border width</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Border colour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Time Map</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Timing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layer 2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layer 3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>MP4</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GIF</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Height</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Frame rate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Codec</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>H.264</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>HEVC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>AV1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ComposePreviewPanel</name>
+    <message>
+        <source>No take open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open a take from the Takes panel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pause (Space)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Play (Space)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Compositor</name>
     <message>
         <source>Stay Tuned</source>
@@ -6483,6 +6931,10 @@ Continue anyway? Your phone may not be able to connect.</source>
         </translation>
     </message>
     <message>
+        <source>Open in Compose</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Rename</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7072,6 +7524,73 @@ Continue anyway? Your phone may not be able to connect.</source>
     </message>
 </context>
 <context>
+    <name>TimeStripPanel</name>
+    <message>
+        <source>No take open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open a take from the Takes panel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Split at playhead</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cut this segment</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Zoom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep this region when regenerating</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete zoom region</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clicks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keys</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Time map</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auto zoom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>locked</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>TransitionController</name>
     <message>
         <source>Crossfade</source>
@@ -7544,6 +8063,22 @@ Continue anyway? Your phone may not be able to connect.</source>
     </message>
     <message>
         <source>Permissions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Compose Graph</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Compose Preview</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Time Strip</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Compose Inspector</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

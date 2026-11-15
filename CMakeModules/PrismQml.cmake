@@ -121,6 +121,10 @@ qt_add_qml_module(prism_qml
         src/app/take/TakeModel.cpp
         include/app/take/RecordPreviewItem.h
         src/app/take/RecordPreviewItem.cpp
+        include/app/compose/ComposeGraphController.h
+        src/app/compose/ComposeGraphController.cpp
+        include/app/compose/ComposePreviewItem.h
+        src/app/compose/ComposePreviewItem.cpp
     QML_FILES
         ${PRISM_QML_FILES}
     RESOURCES
@@ -131,6 +135,7 @@ qt_add_qml_module(prism_qml
         resources/themes/theme.schema.json
         resources/workspaces/live.json
         resources/workspaces/record.json
+        resources/workspaces/compose.json
         resources/fonts/InterUI-Regular.ttf
         resources/fonts/InterUI-Medium.ttf
         resources/fonts/InterUI-SemiBold.ttf
@@ -151,6 +156,7 @@ target_include_directories(prism_qml PRIVATE
     include/app/nodes
     include/app/bin
     include/app/take
+    include/app/compose
     include/app
 )
 

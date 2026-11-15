@@ -25,6 +25,10 @@ Item {
     Component { id: recordPreviewC; RecordPreviewPanel {} }
     Component { id: takesC; TakesPanel {} }
     Component { id: permissionsC; PermissionsPanel {} }
+    Component { id: composeGraphC; ComposeGraphPanel {} }
+    Component { id: composePreviewC; ComposePreviewPanel {} }
+    Component { id: timeStripC; TimeStripPanel {} }
+    Component { id: composeInspectorC; ComposeInspectorPanel {} }
 
     function componentFor(type) {
         switch (type) {
@@ -42,6 +46,10 @@ Item {
         case "recordPreview": return recordPreviewC
         case "takes": return takesC
         case "permissions": return permissionsC
+        case "composeGraph": return composeGraphC
+        case "composePreview": return composePreviewC
+        case "timeStrip": return timeStripC
+        case "composeInspector": return composeInspectorC
         }
         return null
     }

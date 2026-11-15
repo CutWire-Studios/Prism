@@ -434,6 +434,12 @@ set(SOURCES
     src/app/compose/CursorTrack.cpp
     src/app/compose/AutoZoom.cpp
     src/app/compose/SpringCamera.cpp
+    src/app/compose/TimeMap.cpp
+    src/app/compose/ComposeNodeRegistry.cpp
+    src/app/compose/ComposeGraph.cpp
+    src/app/compose/ComposePlan.cpp
+    src/app/compose/FrameSource.cpp
+    src/app/compose/ComposeRenderer.cpp
     src/app/recording/ProgramAudioRecorder.cpp
     src/app/recording/AudioStemWriter.cpp
     src/app/recording/RecordingOptions.cpp
@@ -597,6 +603,12 @@ set(HEADERS
     include/app/compose/CursorTrack.h
     include/app/compose/AutoZoom.h
     include/app/compose/SpringCamera.h
+    include/app/compose/TimeMap.h
+    include/app/compose/ComposeNodeRegistry.h
+    include/app/compose/ComposeGraph.h
+    include/app/compose/ComposePlan.h
+    include/app/compose/FrameSource.h
+    include/app/compose/ComposeRenderer.h
     include/app/recording/ProgramAudioRecorder.h
     include/app/recording/AudioStemWriter.h
     include/app/recording/RecordingOptions.h

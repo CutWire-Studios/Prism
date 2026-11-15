@@ -1,0 +1,27 @@
+{
+  "id": "compose",
+  "name": "Compose",
+  "builtin": true,
+  "order": 2,
+  "windows": [
+    {
+      "id": "main",
+      "root": {
+        "split": "v",
+        "sizes": [0.66, 0.34],
+        "children": [
+          {
+            "split": "h",
+            "sizes": [0.5, 0.32, 0.18],
+            "children": [
+              { "panels": [ { "type": "composePreview" } ], "active": 0 },
+              { "panels": [ { "type": "composeGraph" } ], "active": 0 },
+              { "panels": [ { "type": "composeInspector" } ], "active": 0 }
+            ]
+          },
+          { "panels": [ { "type": "timeStrip" } ], "active": 0 }
+        ]
+      }
+    }
+  ]
+}

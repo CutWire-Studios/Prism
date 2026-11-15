@@ -71,6 +71,16 @@ public:
     // True once the worker has hit the end of the stream and everything queued was taken.
     bool drained() const;
 
+    // Blocking exact-frame access: the frame whose interval [pts, pts + one frame) contains
+    // `seconds`, or the last frame when `seconds` is past the end. A target just ahead of the
+    // previous call keeps decoding forward; anything else seeks. Do not mix with seek()/popNext().
+    // Returns false when nothing could be decoded within timeoutMs.
+    bool decodeAt(double seconds, DecodedVideoFrame &out, int timeoutMs = 10000);
+
+    // Must be called before open(): never use a hardware decoder for this instance.
+    void setSoftwareOnly(bool softwareOnly) { m_softwareOnly = softwareOnly; }
+    double frameDurationSeconds() const { return m_frameDurationUs / 1e6; }
+
     // Reopens the decoder under the current global mode, resuming from `seconds`.
     void reopen(double seconds);
 
@@ -127,6 +137,11 @@ private:
     int64_t m_durationUs = 0;
     int64_t m_frameDurationUs = 33333;
     int m_queueDepth = 4;
+    bool m_softwareOnly = false;
+
+    // decodeAt() state; touched only by the caller's thread.
+    bool m_decodeAtHave = false;
+    DecodedVideoFrame m_decodeAtLast;
 
     // Worker-thread state.
     AVCodecContext *m_ctx = nullptr;

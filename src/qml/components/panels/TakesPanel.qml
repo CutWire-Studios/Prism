@@ -80,6 +80,14 @@ PanelFrame {
                 }
             }
             IconButton {
+                glyph: "clapperboard"
+                tooltip: qsTr("Open in Compose")
+                onClicked: {
+                    if (Compose.openTake(row.path))
+                        Workspaces.activeId = "compose"
+                }
+            }
+            IconButton {
                 glyph: "pencil"
                 tooltip: qsTr("Rename")
                 onClicked: root.renamingRow = row.index

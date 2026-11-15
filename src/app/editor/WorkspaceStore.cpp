@@ -18,6 +18,7 @@ constexpr auto kDefaultId = "live";
 constexpr const char *kPresetPaths[] = {
     ":/qt/qml/Prism/resources/workspaces/live.json",
     ":/qt/qml/Prism/resources/workspaces/record.json",
+    ":/qt/qml/Prism/resources/workspaces/compose.json",
 };
 
 struct PanelType
@@ -41,6 +42,10 @@ const PanelType kPanelTypes[] = {
     {"recordPreview", QT_TRANSLATE_NOOP("WorkspaceStore", "Record Preview")},
     {"takes", QT_TRANSLATE_NOOP("WorkspaceStore", "Takes")},
     {"permissions", QT_TRANSLATE_NOOP("WorkspaceStore", "Permissions")},
+    {"composeGraph", QT_TRANSLATE_NOOP("WorkspaceStore", "Compose Graph")},
+    {"composePreview", QT_TRANSLATE_NOOP("WorkspaceStore", "Compose Preview")},
+    {"timeStrip", QT_TRANSLATE_NOOP("WorkspaceStore", "Time Strip")},
+    {"composeInspector", QT_TRANSLATE_NOOP("WorkspaceStore", "Compose Inspector")},
 };
 
 bool isKnownType(const QString &type)

@@ -50,6 +50,18 @@ private slots:
         QCOMPARE(store.workspaceWithPanel(QStringLiteral("nodeGraph")), QStringLiteral("live"));
     }
 
+    void composeWorkspaceValidatesAndHoldsItsPanels()
+    {
+        WorkspaceStore store;
+        const QVariantList all = store.workspaces();
+        QVERIFY(all.size() >= 3);
+        QCOMPARE(all.at(2).toMap().value(QStringLiteral("id")).toString(), QStringLiteral("compose"));
+        const QVariantMap compose = store.workspace(QStringLiteral("compose"));
+        QCOMPARE(store.validate(compose), QString());
+        for (const char *panel : {"composeGraph", "composePreview", "timeStrip", "composeInspector"})
+            QCOMPARE(store.workspaceWithPanel(QLatin1String(panel)), QStringLiteral("compose"));
+    }
+
     void newPanelTypesAreOffered()
     {
         WorkspaceStore store;
