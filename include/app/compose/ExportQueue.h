@@ -41,6 +41,7 @@ public:
 
     /// `<take>/exports/<name>.<mp4|gif>` for the open take and its Export node's format.
     Q_INVOKABLE QString defaultPath(const QString &name = {}) const;
+    Q_INVOKABLE QUrl defaultUrl(const QString &name = {}) const;
     /// Queues the open take's current graph. A path without the format's extension gets it.
     Q_INVOKABLE bool enqueue(const QString &outputPath);
     Q_INVOKABLE bool enqueueFrom(ComposeGraphController *controller, const QString &outputPath);

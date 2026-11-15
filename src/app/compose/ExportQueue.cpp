@@ -79,6 +79,11 @@ QString ExportQueue::defaultPath(const QString &name) const
     return QDir(c->takePath()).filePath(QStringLiteral("exports/%1.%2").arg(base, extensionFor(c->plan())));
 }
 
+QUrl ExportQueue::defaultUrl(const QString &name) const
+{
+    return QUrl::fromLocalFile(defaultPath(name));
+}
+
 bool ExportQueue::enqueue(const QString &outputPath)
 {
     return enqueueFrom(ComposeGraphController::instance(), outputPath);

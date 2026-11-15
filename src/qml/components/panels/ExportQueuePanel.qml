@@ -56,7 +56,7 @@ PanelFrame {
                 text: qsTr("Export…")
                 enabled: Compose.isOpen
                 onClicked: {
-                    saveDialog.currentFile = "file://" + ExportQueue.defaultPath()
+                    saveDialog.currentFile = ExportQueue.defaultUrl()
                     saveDialog.open()
                 }
             }
