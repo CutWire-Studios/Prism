@@ -52,6 +52,12 @@ PanelFrame {
                             text: probeRow.modelData.hint
                         }
                     }
+                    ThemedButton {
+                        Layout.alignment: Qt.AlignTop
+                        visible: probeRow.modelData.grantLabel.length > 0
+                        text: probeRow.modelData.grantLabel
+                        onClicked: TakeRecorder.grantPermission(probeRow.modelData.id)
+                    }
                 }
             }
 

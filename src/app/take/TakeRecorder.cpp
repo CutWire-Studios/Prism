@@ -8,6 +8,7 @@
 #include "core/media/AudioInputCapture.h"
 #include "core/media/AudioLoopbackCapture.h"
 #include "core/media/CameraEnumerator.h"
+#include "core/platform/MacPermissions.h"
 #include "core/sources/NdiSource.h"
 #include "core/time/MonoClock.h"
 
@@ -40,12 +41,14 @@ const char *stemId(TakeRecorder::Stem stem)
     return stem == TakeRecorder::Mic ? "mic" : "system";
 }
 
-void probeEntry(QVariantList &list, const QString &id, const QString &label, bool ok, const QString &hint)
+void probeEntry(QVariantList &list, const QString &id, const QString &label, bool ok, const QString &hint,
+                const QString &grantLabel = {})
 {
     list.append(QVariantMap{{QStringLiteral("id"), id},
                             {QStringLiteral("label"), label},
                             {QStringLiteral("ok"), ok},
-                            {QStringLiteral("hint"), hint}});
+                            {QStringLiteral("hint"), hint},
+                            {QStringLiteral("grantLabel"), grantLabel}});
 }
 
 QImage frameOf(MediaSource *media)
@@ -124,6 +127,11 @@ void TakeRecorder::setBackends(ScreenCaptureBackend *backend, InputTelemetry *te
         connect(m_backend, &ScreenCaptureBackend::stateChanged, this, &TakeRecorder::onBackendState);
         connect(m_backend, &ScreenCaptureBackend::frameReady, this, &TakeRecorder::onFrame);
         connect(m_backend, &ScreenCaptureBackend::cursorMeta, this, &TakeRecorder::onCursorMeta);
+        connect(m_backend, &ScreenCaptureBackend::targetsChanged, this, &TakeRecorder::targetsChanged);
+        connect(m_backend, &ScreenCaptureBackend::audioReady, this, [this](const QByteArray &pcm, qint64 endNs) {
+            if (m_systemAudio && m_backend->providesSystemAudio())
+                feedAudio(System, pcm, endNs);
+        });
         connect(m_backend, &ScreenCaptureBackend::error, this, [this](const QString &message) {
             if (m_state == Arming)
                 abort(message);
@@ -144,7 +152,10 @@ void TakeRecorder::setBackends(ScreenCaptureBackend *backend, InputTelemetry *te
 void TakeRecorder::ensureBackends()
 {
     if (!m_backend && !m_telemetry)
+    {
         setBackends(createScreenCaptureBackend(this), createInputTelemetry(this));
+        emit targetsChanged();
+    }
 }
 
 qint64 TakeRecorder::elapsedMs() const
@@ -163,6 +174,8 @@ void TakeRecorder::refreshProbes()
     probeEntry(m_probes, QStringLiteral("capture"), tr("Screen capture"), capture.ok, capture.hint);
     const InputTelemetry::Probe input = m_telemetry->probe();
     probeEntry(m_probes, QStringLiteral("input"), tr("Clicks and keystrokes"), input.ok, input.hint);
+    for (const MacPermissions::Permission &p : MacPermissions::recordingPermissions())
+        probeEntry(m_probes, p.id, p.label, p.granted, p.hint, p.granted ? QString() : p.grantLabel);
     m_captureAvailable = capture.ok;
     m_cursorMetadata = capture.supportsCursorMetadata;
     m_clicksAvailable = input.ok;
@@ -209,6 +222,13 @@ void TakeRecorder::start()
 
     CaptureTarget target;
     target.kind = CaptureTarget::Kind(m_targetKind);
+    target.targetId = m_targetId;
+    target.fps = m_fps;
+    if (m_backend->hasTargetList() && m_targetId.isEmpty()) {
+        abort(tr("Choose a display or window to record."));
+        return;
+    }
+    m_backend->setSystemAudioEnabled(m_systemAudio);
     m_backend->start(target);
 }
 
@@ -234,12 +254,14 @@ void TakeRecorder::teardownCapture()
         m_telemetry->stop();
     m_telemetryRunning = false;
     stopAudio();
+    m_exclusion.end();
 }
 
 void TakeRecorder::onBackendState(ScreenCaptureBackend::State state)
 {
     if (m_state != Arming || state != ScreenCaptureBackend::State::Running || m_countdownTimer.isActive())
         return;
+    m_exclusion.begin(m_minimizeWhileRecording);
     m_countdown = std::max(0, m_countdownSeconds);
     emit countdownChanged();
     if (m_countdown == 0)
@@ -285,6 +307,11 @@ void TakeRecorder::beginRecording()
     m_endTimeline = 0;
     QDir(m_takeDir).mkpath(QStringLiteral("cursor_shapes"));
 
+    if (m_telemetry) {
+        m_telemetry->setGeometrySource([backend = m_backend]() -> CaptureGeometry {
+            return backend ? backend->geometry() : CaptureGeometry{};
+        });
+    }
     const bool wantClicks = m_cursorTelemetry;
     const bool wantKeys = m_keystrokes;
     if (wantClicks || wantKeys) {
@@ -634,7 +661,7 @@ void TakeRecorder::startAudio()
             warn(tr("Microphone unavailable: the device could not be opened."));
         }
     }
-    if (m_systemAudio) {
+    if (m_systemAudio && !(m_backend && m_backend->providesSystemAudio())) {
         m_systemCapture = std::make_unique<AudioLoopbackCapture>();
         m_systemCapture->setPlaybackDeviceId(m_systemDeviceId);
         m_systemCapture->setTargetOutputDeviceId(QStringLiteral("__take_system__"));
@@ -939,6 +966,37 @@ QString TakeRecorder::addSceneSource(const QString &sceneId, const QString &name
     return addSource(desc, name);
 }
 
+QVariantList TakeRecorder::targets() const
+{
+    QVariantList list;
+    if (!m_backend)
+        return list;
+    for (const CaptureTargetInfo &t : m_backend->targets()) {
+        list.append(QVariantMap{{QStringLiteral("id"), t.id},
+                                {QStringLiteral("label"), t.label},
+                                {QStringLiteral("kind"), int(t.kind)}});
+    }
+    return list;
+}
+
+bool TakeRecorder::hasTargetList() const
+{
+    return m_backend && m_backend->hasTargetList();
+}
+
+void TakeRecorder::refreshTargets()
+{
+    ensureBackends();
+    m_backend->refreshTargets();
+    emit targetsChanged();
+}
+
+void TakeRecorder::grantPermission(const QString &id)
+{
+    MacPermissions::requestPermission(id);
+    refreshProbes();
+}
+
 bool TakeRecorder::ndiAvailable() const
 {
     return NdiSource::isAvailable();
@@ -1061,6 +1119,9 @@ void TakeRecorder::loadSettings()
     QSettings settings;
     settings.beginGroup(QStringLiteral("record"));
     m_targetKind = settings.value(QStringLiteral("targetKind"), m_targetKind).toInt();
+    m_targetId = settings.value(QStringLiteral("targetId")).toString();
+    m_minimizeWhileRecording = settings.value(QStringLiteral("minimizeWhileRecording"),
+                                              m_minimizeWhileRecording).toBool();
     m_micEnabled = settings.value(QStringLiteral("micEnabled"), m_micEnabled).toBool();
     m_micDeviceId = settings.value(QStringLiteral("micDeviceId")).toString();
     m_systemAudio = settings.value(QStringLiteral("systemAudio"), m_systemAudio).toBool();
@@ -1096,6 +1157,8 @@ void TakeRecorder::saveSettings()
     QSettings settings;
     settings.beginGroup(QStringLiteral("record"));
     settings.setValue(QStringLiteral("targetKind"), m_targetKind);
+    settings.setValue(QStringLiteral("targetId"), m_targetId);
+    settings.setValue(QStringLiteral("minimizeWhileRecording"), m_minimizeWhileRecording);
     settings.setValue(QStringLiteral("micEnabled"), m_micEnabled);
     settings.setValue(QStringLiteral("micDeviceId"), m_micDeviceId);
     settings.setValue(QStringLiteral("systemAudio"), m_systemAudio);

@@ -2,6 +2,7 @@
 
 #include "app/take/JsonlLog.h"
 #include "app/take/TakeEvents.h"
+#include "app/take/CaptureExclusion.h"
 #include "app/take/TakeManifest.h"
 #include "core/platform/capture/InputTelemetry.h"
 #include "core/platform/capture/ScreenCaptureBackend.h"
@@ -52,6 +53,14 @@ class TakeRecorder : public QObject {
     Q_PROPERTY(bool captureAvailable READ captureAvailable NOTIFY probesChanged)
 
     Q_PROPERTY(int targetKind MEMBER m_targetKind NOTIFY configChanged)
+    /// Id from `targets` of the display or window to record; unused where the OS shows a picker.
+    Q_PROPERTY(QString targetId MEMBER m_targetId NOTIFY configChanged)
+    /// [{id, label, kind}] the backend can capture directly; empty where the OS shows a picker.
+    Q_PROPERTY(QVariantList targets READ targets NOTIFY targetsChanged)
+    Q_PROPERTY(bool hasTargetList READ hasTargetList NOTIFY targetsChanged)
+    Q_PROPERTY(bool minimizeWhileRecording MEMBER m_minimizeWhileRecording NOTIFY configChanged)
+    /// True when the OS can keep Prism's own windows out of the capture, so minimizing is not needed.
+    Q_PROPERTY(bool nativeSelfExclusion READ nativeSelfExclusion CONSTANT)
     Q_PROPERTY(QString takeName MEMBER m_takeName NOTIFY configChanged)
     Q_PROPERTY(bool micEnabled MEMBER m_micEnabled NOTIFY configChanged)
     Q_PROPERTY(QString micDeviceId MEMBER m_micDeviceId NOTIFY configChanged)
@@ -110,7 +119,14 @@ public:
     QVariantList sources() const;
     QVariantList layout() const { return m_layout; }
     bool ndiAvailable() const;
+    QVariantList targets() const;
+    bool hasTargetList() const;
+    bool nativeSelfExclusion() const { return CaptureExclusion::nativeExclusionAvailable(); }
 
+    /// Asks the backend for its displays and windows; targets() updates when it answers.
+    Q_INVOKABLE void refreshTargets();
+    /// Shows the OS prompt or settings page for a permission listed in probes().
+    Q_INVOKABLE void grantPermission(const QString &id);
     /// Re-runs probe() on the backends. [{id, label, ok, hint}]
     Q_INVOKABLE void refreshProbes();
 
@@ -150,6 +166,7 @@ signals:
     void takeFinished(const QString &path);
     void errorOccurred(const QString &message);
     void probesChanged();
+    void targetsChanged();
     void configChanged();
     void previewFrameChanged(const QString &streamId);
     void sourcesChanged();
@@ -233,6 +250,9 @@ private:
     QString m_takesDir;
 
     int m_targetKind = CaptureTarget::Monitor;
+    QString m_targetId;
+    bool m_minimizeWhileRecording = true;
+    CaptureExclusion m_exclusion;
     QString m_takeName = QStringLiteral("Take");
     bool m_micEnabled = false;
     QString m_micDeviceId;

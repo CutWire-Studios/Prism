@@ -49,6 +49,8 @@ namespace MacPermissions {
 
 void requestCameraAndMicrophone() {}
 bool ensureScreenCaptureAccess() { return true; }
+QVector<Permission> recordingPermissions() { return {}; }
+void requestPermission(const QString &) {}
 
 } // namespace MacPermissions
 

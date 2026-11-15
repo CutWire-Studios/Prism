@@ -8,5 +8,12 @@
     <!-- QtQml compiles bindings at runtime; the hardened runtime blocks that by default. -->
     <key>com.apple.security.cs.allow-jit</key>
     <true/>
+
+    <!-- The hardened runtime blocks the camera and microphone unless these are declared, so the
+         permission prompts never appear in a notarised build. -->
+    <key>com.apple.security.device.camera</key>
+    <true/>
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
 </dict>
 </plist>

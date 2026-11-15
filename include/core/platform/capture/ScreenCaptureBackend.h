@@ -1,8 +1,11 @@
 #pragma once
 
+#include "core/platform/capture/CaptureCoords.h"
+
 #include <QImage>
 #include <QObject>
 #include <QString>
+#include <QVector>
 
 /// What to capture. `restoreKey` names the remembered OS selection so a repeat capture can skip the
 /// picker where the platform supports that.
@@ -13,6 +16,16 @@ struct CaptureTarget {
     QString restoreKey = QStringLiteral("record");
     /// Show the OS picker even when a remembered selection exists.
     bool    forcePick = false;
+    /// A CaptureTargetInfo::id from the backend's own list; ignored by backends that use the OS picker.
+    QString targetId;
+    int     fps = 60;
+};
+
+/// One display or window a backend can capture without asking the OS.
+struct CaptureTargetInfo {
+    QString              id;
+    QString              label;
+    CaptureTarget::Kind  kind = CaptureTarget::Monitor;
 };
 
 /// One cursor observation from the capture API. Position is in pixels of the captured frame with
@@ -54,9 +67,26 @@ public:
 
     State state() const { return m_state; }
 
+    /// True when the backend lists its own displays and windows; otherwise the OS shows a picker
+    /// from start().
+    virtual bool hasTargetList() const { return false; }
+    /// Asynchronous; targetsChanged() follows.
+    virtual void refreshTargets() { emit targetsChanged(); }
+    virtual QVector<CaptureTargetInfo> targets() const { return {}; }
+    /// Where the frames sit on the desktop, for joining pointer positions to frame pixels. Invalid
+    /// when unknown. Called on the owner's thread.
+    virtual CaptureGeometry geometry() const { return {}; }
+    /// True when the backend captures system audio itself and delivers it through audioReady().
+    virtual bool providesSystemAudio() const { return false; }
+    /// Takes effect at the next start().
+    virtual void setSystemAudioEnabled(bool) {}
+
 signals:
     void frameReady(const QImage &frame, qint64 ptsNs);
     void cursorMeta(const CursorSample &sample);
+    /// Interleaved float32 stereo at 44.1 kHz; `endNs` is the MonoClock time of the last sample.
+    void audioReady(const QByteArray &pcm, qint64 endNs);
+    void targetsChanged();
     void error(const QString &message);
     void stateChanged(ScreenCaptureBackend::State state);
 

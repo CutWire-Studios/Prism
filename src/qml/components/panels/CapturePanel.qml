@@ -14,6 +14,17 @@ PanelFrame {
     readonly property var micDevices: catalog.inputDevices()
     readonly property var playbackDevices: catalog.playbackDevices()
 
+    readonly property var targetChoices: TakeRecorder.targets.filter(
+        t => (t.kind & TakeRecorder.targetKind) !== 0)
+
+    function ensureTarget() {
+        if (!TakeRecorder.hasTargetList)
+            return
+        if (root.targetChoices.some(t => t.id === TakeRecorder.targetId))
+            return
+        TakeRecorder.targetId = root.targetChoices.length > 0 ? root.targetChoices[0].id : ""
+    }
+
     property var ndiNames: []
     property var addChoices: []
     readonly property var shapes: [
@@ -74,10 +85,16 @@ PanelFrame {
             root.ndiNames = names
             root.refreshChoices()
         }
+        function onTargetsChanged() {
+            root.ensureTarget()
+        }
     }
+
+    onTargetChoicesChanged: ensureTarget()
 
     Component.onCompleted: {
         TakeRecorder.refreshProbes()
+        TakeRecorder.refreshTargets()
         root.refreshChoices()
     }
 
@@ -165,7 +182,43 @@ PanelFrame {
             }
             ThemedLabel {
                 Layout.fillWidth: true
+                visible: !TakeRecorder.hasTargetList
                 text: qsTr("The system asks which display or window to record when you press Record.")
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: TakeRecorder.hasTargetList
+                spacing: Theme.spacingSm
+
+                ThemedComboBox {
+                    Layout.fillWidth: true
+                    enabled: root.idle
+                    textRole: "label"
+                    model: root.targetChoices
+                    currentIndex: Math.max(0, root.targetChoices.findIndex(t => t.id === TakeRecorder.targetId))
+                    onActivated: index => TakeRecorder.targetId = root.targetChoices[index].id
+                }
+                ThemedButton {
+                    enabled: root.idle
+                    text: qsTr("Refresh")
+                    onClicked: TakeRecorder.refreshTargets()
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: !TakeRecorder.nativeSelfExclusion
+                spacing: Theme.spacingSm
+                ThemedLabel { Layout.fillWidth: true; tone: "default"; text: qsTr("Minimize Prism while recording") }
+                ThemedSwitch {
+                    enabled: root.idle
+                    checked: TakeRecorder.minimizeWhileRecording
+                    onToggled: TakeRecorder.minimizeWhileRecording = checked
+                }
+            }
+            ThemedLabel {
+                Layout.fillWidth: true
+                visible: !TakeRecorder.nativeSelfExclusion && TakeRecorder.minimizeWhileRecording
+                text: qsTr("Prism has no way to hide itself from the capture on this system, so its windows are minimized. Bring Prism back from the taskbar or dock to stop.")
             }
 
             RowLayout {

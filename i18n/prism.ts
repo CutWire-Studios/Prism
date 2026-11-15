@@ -1007,6 +1007,18 @@ beat · kick · tempo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Refresh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Minimize Prism while recording</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Prism has no way to hide itself from the capture on this system, so its windows are minimized. Bring Prism back from the taskbar or dock to stop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Countdown (seconds)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7134,6 +7146,10 @@ Continue anyway? Your phone may not be able to connect.</source>
     </message>
     <message>
         <source>Clicks and keystrokes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose a display or window to record.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

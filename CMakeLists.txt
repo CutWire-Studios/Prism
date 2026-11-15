@@ -7,6 +7,11 @@ if(APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
 endif()
 
 project(Prism VERSION 0.1.2 LANGUAGES CXX C)
+if(APPLE)
+    enable_language(OBJCXX)
+    set(CMAKE_OBJCXX_STANDARD 20)
+    set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -451,6 +456,9 @@ set(SOURCES
     src/app/recording/RecordingOptions.cpp
     src/core/platform/capture/ScreenCaptureBackend.cpp
     src/core/platform/capture/CaptureFactory.cpp
+    src/core/platform/capture/CaptureCoords.cpp
+    src/core/platform/capture/InputKeymaps.cpp
+    src/app/take/CaptureExclusion.cpp
     # Extracted helper / controller classes
     src/app/common/ThumbHelper.cpp
     src/app/common/CodeHighlighter.cpp
@@ -490,13 +498,23 @@ elseif(WIN32)
         src/core/media/D3d11GlInterop.cpp
         src/core/sources/ScreenSource_qt.cpp
         src/app/output/VirtualCameraProgramSink_win.cpp
-        src/core/media/AudioLoopbackCapture_wasapi_win.cpp)
+        src/core/media/AudioLoopbackCapture_wasapi_win.cpp
+        src/core/platform/capture/WgcBackend_win.cpp
+        src/core/platform/capture/WinInputTelemetry_win.cpp)
 elseif(APPLE)
     # macOS: Qt QScreenCapture/QWindowCapture for screen+window capture; no
     # built-in virtual-camera loopback (would need a signed Camera Extension).
     list(APPEND SOURCES
         src/core/sources/ScreenSource_qt.cpp
-        src/app/output/VirtualCameraProgramSink_mac.cpp)
+        src/app/output/VirtualCameraProgramSink_mac.cpp
+        src/core/platform/MacPermissions_mac.mm
+        src/core/platform/capture/SckBackend_mac.mm
+        src/core/platform/capture/MacInputTelemetry_mac.mm)
+    set_source_files_properties(
+        src/core/platform/MacPermissions_mac.mm
+        src/core/platform/capture/SckBackend_mac.mm
+        src/core/platform/capture/MacInputTelemetry_mac.mm
+        PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 else()
     list(APPEND SOURCES
         src/core/sources/ScreenSource_qt.cpp
@@ -820,16 +838,31 @@ elseif(WIN32)
     set(SOFTCAM_SOURCE_DIR ${softcam_SOURCE_DIR} CACHE INTERNAL "")
     add_subdirectory(third_party/softcam)
 
+    target_sources(prism_core PRIVATE
+        include/core/platform/capture/WgcBackend.h
+        include/core/platform/capture/WinInputTelemetry.h)
     target_link_libraries(prism_core PUBLIC libzip::zip opengl32 mf mfplat mfuuid ole32 softcam
-        d3d11 dxgi d3dcompiler)
+        d3d11 dxgi d3dcompiler windowsapp dwmapi)
 else()
     # macOS: Homebrew libzip lives under a Cellar prefix off the default link
     # path, so pass pkg-config's -L dir alongside the bare -lzip.
     target_link_directories(prism_core PUBLIC ${LIBZIP_LIBRARY_DIRS})
     target_link_libraries(prism_core PUBLIC ${LIBZIP_LIBRARIES})
     if(APPLE)
-        # CoreGraphics: Screen Recording permission preflight/request.
-        target_link_libraries(prism_core PUBLIC "-framework CoreGraphics")
+        # CoreGraphics: Screen Recording permission preflight/request and event taps.
+        # ScreenCaptureKit is weak-linked: it only exists on macOS 12.3 and later.
+        target_sources(prism_core PRIVATE
+            include/core/platform/capture/SckBackend.h
+            include/core/platform/capture/MacInputTelemetry.h)
+        target_link_libraries(prism_core PUBLIC
+            "-framework CoreGraphics"
+            "-framework CoreMedia"
+            "-framework CoreVideo"
+            "-framework CoreFoundation"
+            "-framework AppKit"
+            "-framework AVFoundation"
+            "-framework ApplicationServices"
+            "-weak_framework ScreenCaptureKit")
     endif()
 endif()
 
