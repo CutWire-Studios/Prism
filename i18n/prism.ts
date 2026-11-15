@@ -3979,35 +3979,6 @@ Route clip audio to a Master Audio Output node and load a video clip, then try a
 <context>
     <name>ProgramRecorder</name>
     <message>
-        <source>Could not create output file format.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Could not open a %1 encoder.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Could not create video stream.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Could not open output file:
-%1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Could not write video header.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Could not allocate video frame.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Could not create color converter.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Recording captured no video frames, so the file was discarded.
 
 Load media on a deck or start a live source, then try again.</source>
@@ -6986,6 +6957,38 @@ Continue anyway? Your phone may not be able to connect.</source>
     </message>
     <message>
         <source>Opens the release page in your browser</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>VideoEncoder</name>
+    <message>
+        <source>Could not create output file format.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not open a %1 encoder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not create video stream.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not open output file:
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not write video header.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not allocate video frame.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not create color converter.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

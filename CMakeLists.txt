@@ -415,7 +415,16 @@ set(SOURCES
     src/app/output/FrameCaptureHelper.cpp
     src/app/obs/ObsWebSocketClient.cpp
     src/app/obs/ObsIntegration.cpp
+    src/app/recording/VideoEncoder.cpp
     src/app/recording/ProgramRecorder.cpp
+    src/core/time/MonoClock.cpp
+    src/app/take/TakeEvents.cpp
+    src/app/take/JsonlLog.cpp
+    src/app/take/TakeManifest.cpp
+    src/app/take/TakeStore.cpp
+    src/app/compose/CursorTrack.cpp
+    src/app/compose/AutoZoom.cpp
+    src/app/compose/SpringCamera.cpp
     src/app/recording/ProgramAudioRecorder.cpp
     src/app/recording/RecordingOptions.cpp
     # Extracted helper / controller classes
@@ -557,7 +566,16 @@ set(HEADERS
     include/app/output/FrameCaptureHelper.h
     include/app/obs/ObsWebSocketClient.h
     include/app/obs/ObsIntegration.h
+    include/app/recording/VideoEncoder.h
     include/app/recording/ProgramRecorder.h
+    include/core/time/MonoClock.h
+    include/app/take/TakeEvents.h
+    include/app/take/JsonlLog.h
+    include/app/take/TakeManifest.h
+    include/app/take/TakeStore.h
+    include/app/compose/CursorTrack.h
+    include/app/compose/AutoZoom.h
+    include/app/compose/SpringCamera.h
     include/app/recording/ProgramAudioRecorder.h
     include/app/recording/RecordingOptions.h
     include/app/output/ProgramOutputSink.h

@@ -7,13 +7,7 @@
 #include <QImage>
 #include <QJsonDocument>
 
-struct AVBufferRef;
-struct AVFormatContext;
-struct AVCodecContext;
-struct AVStream;
-struct SwsContext;
-struct AVFrame;
-struct AVPacket;
+#include "app/recording/VideoEncoder.h"
 
 /// Encodes the program compositor feed to disk via FFmpeg (H.264 by default; HEVC and AV1 on
 /// request; MKV by default, MP4 on request), on a hardware encoder where one is available and
@@ -27,16 +21,8 @@ public:
         QString label;
     };
 
-    struct EncoderOption {
-        QString id;     // settings value: "auto", "nvenc", "qsv", "amf", "vaapi", "videotoolbox",
-                        // "software"
-        QString label;
-    };
-
-    struct CodecOption {
-        QString id;     // settings value: "h264", "hevc", "av1"
-        QString label;
-    };
+    using EncoderOption = VideoEncoder::EncoderOption;
+    using CodecOption = VideoEncoder::CodecOption;
 
     /// "auto" first, then the encoders for `codec` that open on this machine, in fallback order
     /// (NVENC, Quick Sync, AMF, VAAPI, VideoToolbox, software). An empty `codec` means
@@ -77,9 +63,9 @@ public:
     QString trackLabel() const { return m_trackLabel; }
     qint64 recordingDurationMs() const;
     const QVector<Marker> &markers() const { return m_markers; }
-    int capturedFrameCount() const { return static_cast<int>(m_frameIndex); }
+    int capturedFrameCount() const { return m_encoder.frameCount(); }
     /// The encoder the current (or last) recording ended up on.
-    QString encoderLabel() const { return m_encoderLabel; }
+    QString encoderLabel() const { return m_encoder.encoderLabel(); }
     bool startRecording(const QString &outputPath, const QString &trackLabel = {},
                         bool writeMarkersOnStop = true,
                         int width = 1280, int height = 720);
@@ -93,13 +79,9 @@ signals:
     void errorOccurred(const QString &message);
 
 private:
-    void cleanup();
     void writeMarkersFile() const;
-    bool flushEncoder();
-    bool openPipeline();
-    bool openEncoder(int vendorIndex);
-    bool sendFrame(AVFrame *frame);
 
+    VideoEncoder m_encoder{this};
     bool     m_recording = false;
     bool     m_writeMarkersOnStop = true;
     QString  m_trackLabel;
@@ -108,24 +90,7 @@ private:
     QVector<Marker> m_markers;
     QElapsedTimer   m_timer;
     qint64          m_lastDurationMs = 0;
+    int64_t         m_lastPts = -1;   // wall-clock PTS guard (monotonic)
 
-    AVFormatContext *m_fmtCtx    = nullptr;
-    AVCodecContext  *m_codecCtx  = nullptr;
-    AVStream        *m_stream     = nullptr;
-    SwsContext      *m_swsCtx     = nullptr;
-    AVFrame         *m_yuvFrame   = nullptr;
-    AVPacket        *m_packet     = nullptr;
-    AVBufferRef     *m_hwDevice   = nullptr;
-    AVFrame         *m_hwFrame    = nullptr;   // upload target when the encoder takes GPU frames
-    QList<int>       m_candidates;             // indexes into the vendor table, in try order
-    int              m_codec      = 0;         // index of the codec this recording uses
-    bool             m_mp4        = false;
-    int              m_candidate  = -1;
-    QString          m_encoderLabel;
-    int64_t          m_frameIndex = 0;
-    int64_t          m_lastPts    = -1;   // wall-clock PTS guard (monotonic)
-
-    int m_width  = 1280;
-    int m_height = 720;
     static constexpr int kFps = 30;
 };
