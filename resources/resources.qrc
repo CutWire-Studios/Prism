@@ -247,6 +247,7 @@
         <file>shaders/audio_spectral_bloom.glsl</file>
         <file>shaders/audio_particle_terrain.glsl</file>
         <file>shaders/audio_wave_curtain.glsl</file>
+        <file>standby/cutwire-logo.svg</file>
         <file>svg-templates/clock.svg</file>
         <file>svg-templates/countdown_timer.svg</file>
         <file>svg-templates/cricket_score_bar.svg</file>

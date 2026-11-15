@@ -214,11 +214,23 @@ ColumnLayout {
         }
         ThemedToggleButton {
             Layout.fillWidth: true
-            text: qsTr("Stay Tuned")
-            tooltip: qsTr("Show a \"Stay Tuned\" holding screen on program output (F9)")
+            text: qsTr("Standby")
+            tooltip: qsTr("Show the standby screen on program output (F9)")
             checkable: false
             checked: AppController.panicMode === "stay_tuned"
             onClicked: AppController.togglePanic("stay_tuned")
+        }
+        ThemedComboBox {
+            Layout.preferredWidth: 120
+            textRole: "label"
+            valueRole: "id"
+            model: [
+                { id: "text", label: qsTr("Text") },
+                { id: "bars", label: qsTr("Color bars") },
+                { id: "logo", label: qsTr("Bouncing logo") }
+            ]
+            currentIndex: Math.max(0, ["text", "bars", "logo"].indexOf(AppController.standbyStyle))
+            onActivated: AppController.standbyStyle = model[currentIndex].id
         }
     }
 

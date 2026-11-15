@@ -50,7 +50,7 @@ AppShortcuts::AppShortcuts(QObject *parent)
          {QStringLiteral("Ctrl+Return"), QStringLiteral("Ctrl+Enter")}},
         {QStringLiteral("panic.blackout"), tr("Blackout"), panic, {QStringLiteral("B")}},
         {QStringLiteral("panic.freeze"), tr("Freeze"), panic, {QStringLiteral("P")}},
-        {QStringLiteral("panic.stayTuned"), tr("Stay tuned"), panic, {QStringLiteral("F9")}},
+        {QStringLiteral("panic.stayTuned"), tr("Standby"), panic, {QStringLiteral("F9")}},
         {QStringLiteral("transport.cut"), tr("Cut"), transport, {QStringLiteral("Space")}},
         {QStringLiteral("transport.take"), tr("Take"), transport,
          {QStringLiteral("Return"), QStringLiteral("Enter")}},

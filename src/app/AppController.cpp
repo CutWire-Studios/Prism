@@ -144,6 +144,11 @@ AppController::AppController(QObject *parent)
     m_venue = std::make_unique<VenueProfile>(VenueProfile::fromSettings());
     m_show = new ShowManager(this);
     applyVenue(*m_venue, false);
+    {
+        QSettings settings;
+        setStandbyStyle(settings.value(QStringLiteral("output/standbyStyle"), QStringLiteral("text")).toString());
+        m_compositor->setStandbyText(settings.value(QStringLiteral("output/standbyText")).toString());
+    }
 
     const RecordingOptions recOpts = RecordingOptions::loadSaved();
     m_outputHub = new OutputHub(this);
@@ -662,6 +667,39 @@ void AppController::setPanicMode(const QString &mode)
     if (normalized.isEmpty() || normalized == m_panic)
         return;
     applyPanic(normalized);
+}
+
+QString AppController::standbyStyle() const
+{
+    switch (m_compositor->standbyStyle()) {
+    case Compositor::StandbyStyle::ColorBars:    return QStringLiteral("bars");
+    case Compositor::StandbyStyle::BouncingLogo: return QStringLiteral("logo");
+    case Compositor::StandbyStyle::Text:         break;
+    }
+    return QStringLiteral("text");
+}
+
+QString AppController::standbyText() const { return m_compositor->standbyText(); }
+
+void AppController::setStandbyStyle(const QString &style)
+{
+    const auto value = style == QLatin1String("bars") ? Compositor::StandbyStyle::ColorBars
+                     : style == QLatin1String("logo") ? Compositor::StandbyStyle::BouncingLogo
+                                                      : Compositor::StandbyStyle::Text;
+    if (value == m_compositor->standbyStyle())
+        return;
+    m_compositor->setStandbyStyle(value);
+    QSettings().setValue(QStringLiteral("output/standbyStyle"), standbyStyle());
+    emit standbyChanged();
+}
+
+void AppController::setStandbyText(const QString &text)
+{
+    if (text == m_compositor->standbyText())
+        return;
+    m_compositor->setStandbyText(text);
+    QSettings().setValue(QStringLiteral("output/standbyText"), text);
+    emit standbyChanged();
 }
 
 void AppController::applyPanic(const QString &mode)

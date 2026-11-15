@@ -596,7 +596,7 @@ Another application may already be using the virtual camera, or softcam.dll may 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stay tuned</source>
+        <source>Standby</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4921,6 +4921,22 @@ Technical detail: %1</source>
         <source>Every 5 minutes</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Standby screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Standby text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Message shown by the Text standby style. Leave empty for &quot;Stay Tuned&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stay Tuned</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>SettingsKeymapPage</name>
@@ -6136,11 +6152,23 @@ Continue anyway? Your phone may not be able to connect.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stay Tuned</source>
+        <source>Standby</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Show a &quot;Stay Tuned&quot; holding screen on program output (F9)</source>
+        <source>Show the standby screen on program output (F9)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Color bars</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bouncing logo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

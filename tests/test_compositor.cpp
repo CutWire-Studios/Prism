@@ -57,6 +57,32 @@ private slots:
         QVERIFY2(bottom.blue() > 200 && bottom.red() < 50, qPrintable(bottom.name()));
     }
 
+    void standby_drawsEachStyleOnProgram() {
+        Compositor comp;
+        if (!comp.glAvailable())
+            QSKIP("No OpenGL context available in this environment");
+        comp.setPanicOverlay(Compositor::PanicOverlay::StayTuned);
+
+        QImage f = comp.captureProgramFrame();
+        QCOMPARE(f.pixelColor(10, 10), QColor(Qt::black));
+        QVERIFY(f.pixelColor(f.width() / 2, f.height() / 2).lightness() > 200);
+
+        comp.setStandbyStyle(Compositor::StandbyStyle::ColorBars);
+        f = comp.captureProgramFrame();
+        const QColor white = f.pixelColor(f.width() / 14, f.height() / 3);
+        const QColor blue = f.pixelColor(f.width() * 13 / 14, f.height() / 3);
+        QVERIFY2(qAbs(white.red() - 191) < 4 && qAbs(white.blue() - 191) < 4, qPrintable(white.name()));
+        QVERIFY2(blue.blue() > 180 && blue.red() < 10, qPrintable(blue.name()));
+
+        comp.setStandbyStyle(Compositor::StandbyStyle::BouncingLogo);
+        f = comp.captureProgramFrame();
+        int lit = 0;
+        for (int y = 0; y < f.height(); y += 4)
+            for (int x = 0; x < f.width(); x += 4)
+                lit += f.pixelColor(x, y).lightness() > 128;
+        QVERIFY(lit > 100);
+    }
+
     void sceneSource_rendersNestedSceneThroughSceneNode() {
         ShowManager show;
         Compositor comp;

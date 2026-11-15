@@ -128,6 +128,10 @@ class AppController : public QObject {
     // ── Panic ─────────────────────────────────────────────────────────────────
     /// "none" | "blackout" | "freeze" | "stay_tuned".
     Q_PROPERTY(QString panicMode READ panicMode WRITE setPanicMode NOTIFY panicModeChanged)
+    /// What the stay_tuned panic shows: "text" | "bars" | "logo".
+    Q_PROPERTY(QString standbyStyle READ standbyStyle WRITE setStandbyStyle NOTIFY standbyChanged)
+    /// Message for the "text" standby style; empty shows "Stay Tuned".
+    Q_PROPERTY(QString standbyText READ standbyText WRITE setStandbyText NOTIFY standbyChanged)
 
     // ── Session ───────────────────────────────────────────────────────────────
     /// Empty for an unsaved session.
@@ -231,6 +235,8 @@ public:
     bool editingLive() const;
 
     QString panicMode() const;
+    QString standbyStyle() const;
+    QString standbyText() const;
 
     QString sessionPath() const { return m_sessionPath; }
     bool sessionDirty() const { return m_dirty; }
@@ -257,6 +263,8 @@ public:
     void setTransitionMode(int index);
     void setTransitionDuration(double secs);
     void setPanicMode(const QString &mode);
+    void setStandbyStyle(const QString &style);
+    void setStandbyText(const QString &text);
     void setOutputDir(const QString &dir);
     void setOutputScaleModeInt(int mode);
     void setOutputStayOnTop(bool on);
@@ -490,6 +498,7 @@ signals:
     /// Scene metadata, hotkeys or warnings changed (not graph contents).
     void scenesEdited();
     void panicModeChanged();
+    void standbyChanged();
     void sessionPathChanged();
     void sessionDirtyChanged();
     void recentSessionsChanged();

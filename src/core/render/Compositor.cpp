@@ -13,6 +13,7 @@
 #include <QPaintDevice>
 #include <QFont>
 #include <QSurfaceFormat>
+#include <QSvgRenderer>
 #include <QTimer>
 #include <algorithm>
 #include <cmath>
@@ -54,6 +55,7 @@ Compositor::~Compositor() {
         if (m_textureLive)       glDeleteTextures(1, &m_textureLive);
         if (m_textureStaging)       glDeleteTextures(1, &m_textureStaging);
         if (m_stayTunedTex)         glDeleteTextures(1, &m_stayTunedTex);
+        if (m_standbyLogoTex)       glDeleteTextures(1, &m_standbyLogoTex);
         clearChainTextures(m_chainTexLive);
         clearChainTextures(m_chainTexStaging);
         doneCurrent();
@@ -386,47 +388,164 @@ void Compositor::renderDeckToFbo(Deck deck) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-// Painted once per output size and kept as a texture; the slate is static.
+namespace {
+
+QImage paintStandbyText(int w, int h, const QString &text) {
+    QImage img(w, h, QImage::Format_RGBA8888);
+    img.fill(Qt::black);
+    QPainter p(&img);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setRenderHint(QPainter::TextAntialiasing);
+    const qreal s = h / 720.0;
+    QFont font;
+    font.setPixelSize(std::max(8, int(84 * s)));
+    font.setBold(true);
+    font.setLetterSpacing(QFont::AbsoluteSpacing, 3 * s);
+    p.setFont(font);
+    p.setPen(QColor(235, 235, 240));
+    const QRectF area = QRectF(img.rect()).adjusted(48 * s, 48 * s, -48 * s, -48 * s);
+    p.drawText(area, Qt::AlignCenter | Qt::TextWordWrap, text);
+    return img;
+}
+
+// SMPTE RP 219-style bars at 75% amplitude.
+QImage paintColorBars(int w, int h) {
+    QImage img(w, h, QImage::Format_RGBA8888);
+    img.fill(Qt::black);
+    QPainter p(&img);
+    const auto xAt = [w](double bar) { return int(std::lround(bar * w / 7.0)); };
+    const auto band = [&](double from, double to, int y0, int y1, QColor c) {
+        p.fillRect(QRect(xAt(from), y0, xAt(to) - xAt(from), y1 - y0), c);
+    };
+    const int yMid = int(std::lround(h * 2.0 / 3.0));
+    const int yLow = int(std::lround(h * 3.0 / 4.0));
+    const QColor top[] = {{191, 191, 191}, {191, 191, 0}, {0, 191, 191}, {0, 191, 0},
+                          {191, 0, 191},   {191, 0, 0},   {0, 0, 191}};
+    const QColor mid[] = {{0, 0, 191},   {19, 19, 19}, {191, 0, 191}, {19, 19, 19},
+                          {0, 191, 191}, {19, 19, 19}, {191, 191, 191}};
+    for (int i = 0; i < 7; ++i) {
+        band(i, i + 1, 0, yMid, top[i]);
+        band(i, i + 1, yMid, yLow, mid[i]);
+    }
+    const double q = 5.0 / 4.0;
+    band(0, q, yLow, h, QColor(0, 33, 76));
+    band(q, 2 * q, yLow, h, QColor(255, 255, 255));
+    band(2 * q, 3 * q, yLow, h, QColor(50, 0, 106));
+    band(3 * q, 5, yLow, h, QColor(19, 19, 19));
+    band(5, 5 + 1.0 / 3, yLow, h, QColor(9, 9, 9));
+    band(5 + 1.0 / 3, 5 + 2.0 / 3, yLow, h, QColor(19, 19, 19));
+    band(5 + 2.0 / 3, 6, yLow, h, QColor(29, 29, 29));
+    band(6, 7, yLow, h, QColor(19, 19, 19));
+    return img;
+}
+
+void uploadRgba(QOpenGLFunctions *f, GLuint &tex, const QImage &img) {
+    if (!tex)
+        f->glGenTextures(1, &tex);
+    f->glBindTexture(GL_TEXTURE_2D, tex);
+    f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    f->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, img.width(), img.height(), 0, GL_RGBA,
+                    GL_UNSIGNED_BYTE, img.constBits());
+    f->glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+} // namespace
+
+// Source chains and effect passes may leave shader programs, texture units or unpack state
+// behind; the standby screens draw with the fixed-function pipeline and need a clean slate.
+void Compositor::resetFixedFunctionState() {
+    glUseProgram(0);
+    glActiveTexture(GL_TEXTURE0);
+    m_ctx->extraFunctions()->glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_STENCIL_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glEnable(GL_TEXTURE_2D);
+    glColor4f(1.f, 1.f, 1.f, 1.f);
+}
+
+// Static styles are painted once per size/style/text and kept as a texture.
 void Compositor::drawStayTunedSlate(int w, int h) {
     if (w <= 0 || h <= 0)
         return;
+    if (m_standbyStyle == StandbyStyle::BouncingLogo) {
+        drawBouncingLogo(w, h);
+        return;
+    }
     if (!m_stayTunedTex || m_stayTunedSize != QSize(w, h)) {
-        QImage img(w, h, QImage::Format_RGBA8888);
-        img.fill(QColor(18, 18, 23));
-        {
-            QPainter p(&img);
-            p.setRenderHint(QPainter::Antialiasing);
-            p.setRenderHint(QPainter::TextAntialiasing);
-            const qreal s = h / 720.0;
-            const qreal inset = 36 * s;
-            p.setPen(QPen(QColor(42, 140, 160, 120), std::max(1.0, 3 * s)));
-            p.setBrush(Qt::NoBrush);
-            p.drawRoundedRect(QRectF(img.rect()).adjusted(inset, inset, -inset, -inset), 18 * s, 18 * s);
-            QFont font;
-            font.setPixelSize(std::max(8, int(84 * s)));
-            font.setBold(true);
-            font.setLetterSpacing(QFont::AbsoluteSpacing, 3 * s);
-            p.setFont(font);
-            p.setPen(QColor(230, 230, 235));
-            p.drawText(img.rect(), Qt::AlignCenter, tr("Stay Tuned"));
-        }
-        if (!m_stayTunedTex)
-            glGenTextures(1, &m_stayTunedTex);
-        glBindTexture(GL_TEXTURE_2D, m_stayTunedTex);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, img.constBits());
-        glBindTexture(GL_TEXTURE_2D, 0);
+        const QString text = m_standbyText.trimmed().isEmpty() ? tr("Stay Tuned") : m_standbyText;
+        uploadRgba(this, m_stayTunedTex, m_standbyStyle == StandbyStyle::ColorBars
+                                             ? paintColorBars(w, h)
+                                             : paintStandbyText(w, h, text));
         m_stayTunedSize = QSize(w, h);
     }
-    glEnable(GL_TEXTURE_2D);
     glDisable(GL_BLEND);
-    glColor4f(1.f, 1.f, 1.f, 1.f);
     // The program FBO holds deck FBOs sampled bottom-up and is read back without a row flip, so a
     // top-down image drawn straight into it must be flipped to come out upright.
     renderTexture(m_stayTunedTex, 0.f, 0.f, 1.f, 1.f, 0.f, 0.f, float(w), float(h), false, true);
+}
+
+void Compositor::drawBouncingLogo(int w, int h) {
+    const int logoW = std::max(16, int(w * 0.3));
+    if (!m_standbyLogoTex || m_standbyLogoSize.width() != logoW) {
+        QSvgRenderer svg(QStringLiteral(":/standby/cutwire-logo.svg"));
+        const QSizeF def = svg.defaultSize();
+        const int logoH = std::max(1, int(std::lround(logoW * def.height() / std::max(1.0, def.width()))));
+        QImage img(logoW, logoH, QImage::Format_RGBA8888_Premultiplied);
+        img.fill(Qt::transparent);
+        {
+            QPainter p(&img);
+            p.setRenderHint(QPainter::Antialiasing);
+            svg.render(&p);
+        }
+        uploadRgba(this, m_standbyLogoTex, img);
+        m_standbyLogoSize = img.size();
+        m_standbyLogoPos = {-1, -1};
+    }
+
+    const double lw = m_standbyLogoSize.width(), lh = m_standbyLogoSize.height();
+    const double maxX = std::max(0.0, w - lw), maxY = std::max(0.0, h - lh);
+    if (m_standbyLogoPos.x() < 0 || m_standbyLogoPos.x() > maxX || m_standbyLogoPos.y() > maxY) {
+        m_standbyLogoPos = {maxX * 0.3, maxY * 0.2};
+        m_standbyClock.restart();
+    }
+
+    const double dt = std::clamp(m_standbyClock.restart() / 1000.0, 0.0, 0.1);
+    const double speed = h * 0.2;
+    double x = m_standbyLogoPos.x() + m_standbyLogoVel.x() * speed * dt;
+    double y = m_standbyLogoPos.y() + m_standbyLogoVel.y() * speed * dt;
+    bool bounced = false;
+    if (x <= 0 || x >= maxX) {
+        x = std::clamp(x, 0.0, maxX);
+        m_standbyLogoVel.rx() = x <= 0 ? 1 : -1;
+        bounced = true;
+    }
+    if (y <= 0 || y >= maxY) {
+        y = std::clamp(y, 0.0, maxY);
+        m_standbyLogoVel.ry() = y <= 0 ? 1 : -1;
+        bounced = true;
+    }
+    if (bounced)
+        m_standbyLogoHue = (m_standbyLogoHue + 1) % 7;
+    m_standbyLogoPos = {x, y};
+
+    static const QColor tints[] = {{255, 255, 255}, {64, 160, 255}, {255, 90, 90}, {80, 230, 120},
+                                   {255, 210, 60},  {200, 110, 255}, {60, 230, 230}};
+    const QColor tint = tints[m_standbyLogoHue];
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    glColor4f(tint.redF(), tint.greenF(), tint.blueF(), 1.f);
+    renderTexture(m_standbyLogoTex, 0.f, 0.f, 1.f, 1.f, float(x), float(y), float(lw), float(lh),
+                  false, true);
+    glDisable(GL_BLEND);
+    glColor4f(1.f, 1.f, 1.f, 1.f);
 }
 
 void Compositor::renderCompositionGL() {
@@ -437,7 +556,8 @@ void Compositor::renderCompositionGL() {
     }
 
     if (m_panicOverlay == PanicOverlay::StayTuned) {
-        glClearColor(0.07f, 0.07f, 0.09f, 1.0f);
+        resetFixedFunctionState();
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         drawStayTunedSlate(renderW(), renderH());
         return;
@@ -1184,6 +1304,20 @@ void Compositor::setPanicOverlay(PanicOverlay overlay) {
     markDirty();
 }
 
+void Compositor::setStandbyStyle(StandbyStyle style) {
+    if (m_standbyStyle == style) return;
+    m_standbyStyle = style;
+    m_stayTunedSize = {};
+    markDirty();
+}
+
+void Compositor::setStandbyText(const QString &text) {
+    if (m_standbyText == text) return;
+    m_standbyText = text;
+    m_stayTunedSize = {};
+    markDirty();
+}
+
 void Compositor::setOutputFrozen(bool frozen) {
     if (m_outputFrozen == frozen) return;
     m_outputFrozen = frozen;
@@ -1472,6 +1606,9 @@ void Compositor::updateFrame() {
             ready = false;
         }
     }
+
+    if (m_panicOverlay == PanicOverlay::StayTuned && m_standbyStyle == StandbyStyle::BouncingLogo)
+        m_dirty = true;
 
     if (!(decodedLive || decodedStaging || chainLiveDecoded || chainStagingDecoded
           || needsCapture || waitingForLiveSource || m_dirty))

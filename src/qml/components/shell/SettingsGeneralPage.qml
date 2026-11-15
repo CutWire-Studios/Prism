@@ -75,4 +75,23 @@ SettingsPage {
             }
         }
     }
+
+    SettingsGroupHeader {
+        text: qsTr("Standby screen")
+        query: page.query
+    }
+
+    SettingsRow {
+        title: qsTr("Standby text")
+        description: qsTr("Message shown by the Text standby style. Leave empty for \"Stay Tuned\".")
+        keywords: "stay tuned panic slate holding"
+        query: page.query
+
+        ThemedTextField {
+            width: Theme.c.settingsRow.controlWidth
+            text: AppController.standbyText
+            placeholderText: qsTr("Stay Tuned")
+            onEditingFinished: AppController.standbyText = text
+        }
+    }
 }

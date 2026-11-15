@@ -6,7 +6,9 @@
 #include <QHash>
 #include <QPixmap>
 #include <QElapsedTimer>
+#include <QPointF>
 #include <QSize>
+#include <QString>
 #include <memory>
 #include <vector>
 #include "core/Deck.h"
@@ -144,6 +146,13 @@ public:
     void setPanicOverlay(PanicOverlay overlay);
     PanicOverlay panicOverlay() const { return m_panicOverlay; }
 
+    /// What the StayTuned overlay shows.
+    enum class StandbyStyle { Text, ColorBars, BouncingLogo };
+    void setStandbyStyle(StandbyStyle style);
+    StandbyStyle standbyStyle() const { return m_standbyStyle; }
+    void setStandbyText(const QString &text);
+    QString standbyText() const { return m_standbyText; }
+
     /// Freeze program output on the current frame (does not change deck play state).
     void setOutputFrozen(bool frozen);
     bool isOutputFrozen() const { return m_outputFrozen; }
@@ -267,6 +276,12 @@ private:
     GLuint m_textureStaging       = 0;
     GLuint m_stayTunedTex = 0;
     QSize  m_stayTunedSize;
+    GLuint m_standbyLogoTex = 0;
+    QSize  m_standbyLogoSize;
+    QPointF m_standbyLogoPos{-1, -1};
+    QPointF m_standbyLogoVel{1, 1};
+    int     m_standbyLogoHue = 0;
+    QElapsedTimer m_standbyClock;
     bool   m_playingLive       = false;
     bool   m_playingStaging       = false;
     // Async video source whose first (or post-seek) frame has not arrived yet.
@@ -319,6 +334,8 @@ private:
     TransitionMode m_transitionMode = TransitionMode::Crossfade;
 
     PanicOverlay m_panicOverlay = PanicOverlay::None;
+    StandbyStyle m_standbyStyle = StandbyStyle::Text;
+    QString      m_standbyText;
     bool         m_outputFrozen = false;
 
     QTimer *m_frameTimer = nullptr;
@@ -364,6 +381,8 @@ private:
     void renderDeckToFbo(Deck deck);
     void renderCompositionGL();
     void drawStayTunedSlate(int w, int h);
+    void drawBouncingLogo(int w, int h);
+    void resetFixedFunctionState();
     void cacheProgramFrameFromFbo();
     void cacheDeckFrameFromFbo(Deck deck);
 
