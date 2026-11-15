@@ -7,7 +7,7 @@ namespace {
 const QStringList kKnownKeys = {
     QStringLiteral("version"), QStringLiteral("createdUtc"), QStringLiteral("originNs"),
     QStringLiteral("streams"), QStringLiteral("layout"), QStringLiteral("markers"),
-    QStringLiteral("warnings"),
+    QStringLiteral("warnings"), QStringLiteral("finalized"), QStringLiteral("recovered"),
 };
 
 constexpr const char *kRoleNames[] = {"screen", "cursor", "keys", "source", "mic", "system"};
@@ -94,6 +94,9 @@ QJsonObject TakeManifest::toJson() const
     }
     o.insert(QStringLiteral("markers"), markerArr);
     o.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(warnings));
+    o.insert(QStringLiteral("finalized"), finalized);
+    if (recovered)
+        o.insert(QStringLiteral("recovered"), true);
     return o;
 }
 
@@ -151,6 +154,8 @@ std::optional<TakeManifest> TakeManifest::fromJson(const QJsonObject &json, QStr
     }
     for (const QJsonValue &v : json.value(QStringLiteral("warnings")).toArray())
         m.warnings.append(v.toString());
+    m.finalized = json.value(QStringLiteral("finalized")).toBool(true);
+    m.recovered = json.value(QStringLiteral("recovered")).toBool(false);
 
     for (auto it = json.begin(); it != json.end(); ++it) {
         if (!kKnownKeys.contains(it.key()))

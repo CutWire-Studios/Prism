@@ -94,6 +94,7 @@ PanelFrame {
 
     Component.onCompleted: {
         TakeRecorder.refreshProbes()
+        TakeRecorder.refreshDiskSpace()
         TakeRecorder.refreshTargets()
         root.refreshChoices()
     }
@@ -166,6 +167,31 @@ PanelFrame {
             }
             ThemedLabel {
                 Layout.fillWidth: true
+                visible: root.live && TakeRecorder.dropCounts.some(d => d.dropped > 0)
+                color: Theme.c.themedButton.destructiveForeground
+                text: qsTr("The encoder is falling behind and is dropping frames.")
+            }
+            Repeater {
+                model: root.live ? TakeRecorder.dropCounts : []
+                delegate: ThemedLabel {
+                    id: dropRow
+                    required property var modelData
+                    Layout.fillWidth: true
+                    wrapMode: Text.NoWrap
+                    elide: Text.ElideRight
+                    color: dropRow.modelData.dropped > 0 ? Theme.c.themedButton.destructiveForeground : Theme.c.themedLabel.foregroundMuted
+                    text: qsTr("%1: %n dropped frame(s)", "", dropRow.modelData.dropped).arg(dropRow.modelData.label)
+                }
+            }
+            ThemedLabel {
+                Layout.fillWidth: true
+                visible: root.idle && TakeRecorder.lowDiskSpace
+                color: Theme.c.themedButton.destructiveForeground
+                text: qsTr("Low disk space: %1 free is about %2 minute(s) of recording with this setup.")
+                          .arg(TakeRecorder.freeSpaceText).arg(Math.max(0, Math.floor(TakeRecorder.minutesLeft)))
+            }
+            ThemedLabel {
+                Layout.fillWidth: true
                 visible: !TakeRecorder.captureAvailable
                 text: qsTr("Screen capture is unavailable. See the Permissions panel.")
             }
@@ -218,7 +244,7 @@ PanelFrame {
             ThemedLabel {
                 Layout.fillWidth: true
                 visible: !TakeRecorder.nativeSelfExclusion && TakeRecorder.minimizeWhileRecording
-                text: qsTr("Prism has no way to hide itself from the capture on this system, so its windows are minimized. Bring Prism back from the taskbar or dock to stop.")
+                text: qsTr("Prism has no way to hide itself from the capture on this system, so its windows are minimized. Pause or stop from the tray icon, or bring Prism back from the taskbar or dock.")
             }
 
             RowLayout {

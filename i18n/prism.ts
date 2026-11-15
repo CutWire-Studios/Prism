@@ -983,6 +983,20 @@ beat · kick · tempo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The encoder is falling behind and is dropping frames.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%1: %n dropped frame(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Low disk space: %1 free is about %2 minute(s) of recording with this setup.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Screen capture is unavailable. See the Permissions panel.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1015,7 +1029,7 @@ beat · kick · tempo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Prism has no way to hide itself from the capture on this system, so its windows are minimized. Bring Prism back from the taskbar or dock to stop.</source>
+        <source>Prism has no way to hide itself from the capture on this system, so its windows are minimized. Pause or stop from the tray icon, or bring Prism back from the taskbar or dock.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1857,6 +1871,10 @@ beat · kick · tempo</source>
     </message>
     <message>
         <source>Could not create the folder for %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not enough free disk space: the export needs about %1 and %2 is available</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5137,6 +5155,22 @@ Allow incoming TCP on port(s) %3 until CutWire Prism exits?
         <source>consider a smaller canvas or fewer time effects</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Could not open the X display.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The X display uses a pixel format Prism cannot capture.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not set up shared memory for X11 screen capture.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Capturing the X11 screen failed.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QuickAddPopup</name>
@@ -5242,6 +5276,45 @@ Allow incoming TCP on port(s) %3 until CutWire Prism exits?
     </message>
     <message>
         <source>Record</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RecordingTray</name>
+    <message>
+        <source>Prism: recording paused, %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Prism: recording, %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Prism: preparing to record</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recording %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop recording</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Prism</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7149,6 +7222,10 @@ Continue anyway? Your phone may not be able to connect.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Not enough free disk space to record: %1 available.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Choose a display or window to record.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7219,7 +7296,22 @@ Continue anyway? Your phone may not be able to connect.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Recording stopped: free disk space fell below %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 could not be opened and was not recorded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>TakeRecovery</name>
+    <message>
+        <source>No data was found for %1, so it was removed from the take.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recovered after an unexpected exit.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7231,6 +7323,14 @@ Continue anyway? Your phone may not be able to connect.</source>
     </message>
     <message>
         <source>Recorded takes appear here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recovering…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recovered</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
@@ -8451,6 +8551,33 @@ Continue anyway? Your phone may not be able to connect.</source>
     <name>WorkspaceWindow</name>
     <message>
         <source>Prism</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>X11GrabBackend</name>
+    <message>
+        <source>X11 screen capture needs an X11 session.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not open the X display.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The X server lacks the MIT-SHM or XFixes extension needed for screen capture.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recording through X11: only whole displays can be captured, not single windows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 (%2x%3)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All screens (%1x%2)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

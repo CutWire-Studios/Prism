@@ -1,7 +1,9 @@
 #pragma once
 
 #include <QAbstractListModel>
+#include <QSet>
 #include <QString>
+#include <QThread>
 #include <QtQml/qqmlregistration.h>
 
 /// The takes in the takes folder, newest first.
@@ -13,10 +15,11 @@ class TakeModel : public QAbstractListModel {
     Q_PROPERTY(QString directory READ directory WRITE setDirectory NOTIFY directoryChanged)
 
 public:
-    enum Role { NameRole = Qt::UserRole + 1, PathRole, CreatedRole, DurationMsRole, WarningsRole };
+    enum Role { NameRole = Qt::UserRole + 1, PathRole, CreatedRole, DurationMsRole, WarningsRole, RecoveredRole, RecoveringRole };
     Q_ENUM(Role)
 
     explicit TakeModel(QObject *parent = nullptr);
+    ~TakeModel() override;
 
     QString directory() const { return m_directory; }
     void setDirectory(const QString &dir);
@@ -42,8 +45,14 @@ private:
         QString created;
         qint64 durationMs = 0;
         int warnings = 0;
+        bool recovered = false;
+        bool recovering = false;
     };
+
+    void recoverUnfinished();
 
     QString m_directory;
     QList<Row> m_rows;
+    QSet<QString> m_recoveryTried;
+    QThread *m_recovery = nullptr;
 };

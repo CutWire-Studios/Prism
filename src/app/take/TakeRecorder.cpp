@@ -18,6 +18,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
+#include <QScreen>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QQmlEngine>
@@ -75,6 +77,11 @@ TakeRecorder::TakeRecorder(QObject *parent)
     connect(&m_countdownTimer, &QTimer::timeout, this, &TakeRecorder::onCountdownTick);
     m_elapsedTimer.setInterval(200);
     connect(&m_elapsedTimer, &QTimer::timeout, this, &TakeRecorder::elapsedChanged);
+    connect(&m_elapsedTimer, &QTimer::timeout, this, &TakeRecorder::updateDrops);
+    m_diskTimer.setInterval(3000);
+    connect(&m_diskTimer, &QTimer::timeout, this, &TakeRecorder::checkDiskSpace);
+    connect(this, &TakeRecorder::configChanged, this, &TakeRecorder::refreshDiskSpace);
+    connect(this, &TakeRecorder::sourcesChanged, this, &TakeRecorder::refreshDiskSpace);
     m_clickTimer.setSingleShot(true);
     m_clickTimer.setInterval(kClickJoinTimeoutMs);
     connect(&m_clickTimer, &QTimer::timeout, this, [this] { flushClicks(true, 0); });
@@ -207,6 +214,10 @@ void TakeRecorder::start()
         abort(m_probes.first().toMap().value(QStringLiteral("hint")).toString());
         return;
     }
+    if (const qint64 free = freeBytes(); free >= 0 && free < DiskSpace::kRecordFloorBytes) {
+        abort(tr("Not enough free disk space to record: %1 available.").arg(DiskSpace::formatBytes(free)));
+        return;
+    }
 
     setState(Arming);
     m_latestFrame = {};
@@ -293,6 +304,9 @@ void TakeRecorder::beginRecording()
 
     m_manifest = TakeManifest();
     m_manifest.createdUtc = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+    m_manifest.finalized = false;
+    m_dropCounts.clear();
+    emit dropsChanged();
     m_pauses.clear();
     m_pauseStartNs = -1;
     m_pendingClicks.clear();
@@ -351,6 +365,7 @@ void TakeRecorder::beginRecording()
     writeManifest();
 
     setState(Recording);
+    m_diskTimer.start();
     startAudio();
 
     if (m_cursorLog.isOpen()) {
@@ -715,6 +730,14 @@ void TakeRecorder::feedAudio(Stem stem, const QByteArray &pcm, qint64 endNs)
             warn(tr("Could not write the %1 audio file.").arg(QLatin1String(stemId(stem))));
             return;
         }
+        TakeStream entry;
+        entry.id = QLatin1String(stemId(stem));
+        entry.role = stem == Mic ? TakeStream::Mic : TakeStream::System;
+        entry.file = file;
+        entry.codec = QStringLiteral("flac");
+        entry.t0Ns = writer->t0Ns();
+        m_manifest.streams.append(entry);
+        writeManifest();
     }
     writer->write(data);
 }
@@ -724,6 +747,7 @@ void TakeRecorder::finalize()
     const qint64 endAbs = m_pauseStartNs >= 0 ? m_pauseStartNs : prism::MonoClock::nowNs();
     m_endTimeline = timelineOf(endAbs);
     setState(Finalizing);
+    m_diskTimer.stop();
 
     teardownCapture();
     flushClicks(true, 0);
@@ -741,8 +765,15 @@ void TakeRecorder::finalize()
         stream.codec = QStringLiteral("flac");
         stream.t0Ns = writer->t0Ns();
         stream.durationNs = writer->durationNs();
-        if (writer->hasSamples())
-            m_manifest.streams.append(stream);
+        for (int n = 0; n < m_manifest.streams.size(); ++n) {
+            if (m_manifest.streams.at(n).id != stream.id)
+                continue;
+            if (writer->hasSamples())
+                m_manifest.streams[n] = stream;
+            else
+                m_manifest.streams.removeAt(n);
+            break;
+        }
         writer.reset();
     }
 
@@ -805,6 +836,7 @@ void TakeRecorder::checkFinalized()
         stream->worker = nullptr;
     }
 
+    m_manifest.finalized = true;
     writeManifest();
 
     m_lastTakePath = m_takeDir;
@@ -818,6 +850,85 @@ std::vector<TakeRecorder::VideoStream *> TakeRecorder::streams()
     for (const auto &e : m_extras)
         out.push_back(&e->stream);
     return out;
+}
+
+QString TakeRecorder::formatElapsed(qint64 ms)
+{
+    const qint64 total = std::max<qint64>(0, ms) / 1000;
+    const qint64 h = total / 3600;
+    const qint64 m = total / 60 % 60;
+    const qint64 sec = total % 60;
+    return h > 0 ? QStringLiteral("%1:%2:%3").arg(h).arg(m, 2, 10, QLatin1Char('0')).arg(sec, 2, 10, QLatin1Char('0'))
+                 : QStringLiteral("%1:%2").arg(m).arg(sec, 2, 10, QLatin1Char('0'));
+}
+
+QString TakeRecorder::takesDir() const
+{
+    return m_takesDir.isEmpty() ? TakeStore::defaultTakesDir() : m_takesDir;
+}
+
+qint64 TakeRecorder::freeBytes() const
+{
+    const QString dir = takesDir();
+    return m_freeSpace ? m_freeSpace(dir) : DiskSpace::freeBytes(dir);
+}
+
+QString TakeRecorder::freeSpaceText() const
+{
+    return m_freeBytes >= 0 ? DiskSpace::formatBytes(m_freeBytes) : QString();
+}
+
+void TakeRecorder::refreshDiskSpace()
+{
+    DiskSpace::RecordPlan plan;
+    const QScreen *screen = QGuiApplication::primaryScreen();
+    plan.screen = screen ? screen->size() * screen->devicePixelRatio() : QSize(1920, 1080);
+    plan.fps = m_fps;
+    for (const auto &e : m_extras)
+        plan.sources.append(e->latest.isNull() ? QSize(1280, 720) : e->latest.size());
+    plan.audioStems = int(m_micEnabled) + int(m_systemAudio);
+    plan.logs = m_cursorTelemetry || m_keystrokes;
+
+    const qint64 free = freeBytes();
+    const double minutes = DiskSpace::minutesRemaining(free, DiskSpace::recordBytesPerSecond(plan));
+    if (free == m_freeBytes && qFuzzyCompare(minutes + 1, m_minutesLeft + 1))
+        return;
+    m_freeBytes = free;
+    m_minutesLeft = minutes;
+    emit diskChanged();
+}
+
+void TakeRecorder::checkDiskSpace()
+{
+    if (m_state != Recording && m_state != Paused)
+        return;
+    const qint64 free = freeBytes();
+    if (free < 0 || free >= DiskSpace::kRecordFloorBytes) {
+        refreshDiskSpace();
+        return;
+    }
+    const QString message = tr("Recording stopped: free disk space fell below %1.")
+                                .arg(DiskSpace::formatBytes(DiskSpace::kRecordFloorBytes));
+    warn(message);
+    m_lastError = message;
+    emit errorOccurred(message);
+    finalize();
+}
+
+void TakeRecorder::updateDrops()
+{
+    QVariantList counts;
+    for (VideoStream *stream : streams()) {
+        if (!stream->worker)
+            continue;
+        const QString label = stream->meta.role == TakeStream::Screen ? tr("Screen") : stream->meta.label;
+        counts.append(QVariantMap{{QStringLiteral("label"), label},
+                                  {QStringLiteral("dropped"), stream->worker->droppedFrames()}});
+    }
+    if (counts == m_dropCounts)
+        return;
+    m_dropCounts = counts;
+    emit dropsChanged();
 }
 
 void TakeRecorder::sortLog(const QString &path)

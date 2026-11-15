@@ -1,6 +1,7 @@
 #include "app/compose/ExportQueue.h"
 
 #include "app/compose/ComposeGraphController.h"
+#include "app/take/DiskSpace.h"
 #include "app/recording/ProgramRecorder.h"
 
 #include <QCoreApplication>
@@ -100,6 +101,16 @@ bool ExportQueue::enqueueFrom(ComposeGraphController *controller, const QString 
         path += QLatin1Char('.') + ext;
     if (!QDir().mkpath(QFileInfo(path).absolutePath())) {
         setError(tr("Could not create the folder for %1").arg(path));
+        return false;
+    }
+
+    const ExportSettings &settings = plan.exportSettings;
+    const qint64 needed = DiskSpace::exportBytes(QSize(settings.width, settings.height), settings.fps,
+                                                 double(controller->durationNs()) / 1e9, settings.format, true);
+    const qint64 free = DiskSpace::freeBytes(QFileInfo(path).absolutePath());
+    if (free >= 0 && free < needed) {
+        setError(tr("Not enough free disk space: the export needs about %1 and %2 is available")
+                     .arg(DiskSpace::formatBytes(needed), DiskSpace::formatBytes(free)));
         return false;
     }
 

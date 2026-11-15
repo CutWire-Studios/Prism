@@ -259,6 +259,11 @@ ApplicationWindow {
         }
     }
 
+    Loader {
+        source: Qt.resolvedUrl("components/shell/RecordingTray.qml")
+        onLoaded: item.window = window
+    }
+
     LazyLoader {
         id: settingsLoader
         sourceComponent: ThemedDialog {

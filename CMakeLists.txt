@@ -84,11 +84,15 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     pkg_check_modules(LIBZIP REQUIRED libzip)
     pkg_check_modules(PIPEWIRE QUIET IMPORTED_TARGET libpipewire-0.3)
     pkg_check_modules(LIBEVDEV QUIET IMPORTED_TARGET libevdev)
+    pkg_check_modules(X11GRAB QUIET IMPORTED_TARGET x11 xext xfixes xrandr)
     if(NOT TARGET PkgConfig::PIPEWIRE)
         message(STATUS "libpipewire-0.3 not found - screen recording disabled")
     endif()
     if(NOT TARGET PkgConfig::LIBEVDEV)
         message(STATUS "libevdev not found - click and key recording disabled")
+    endif()
+    if(NOT TARGET PkgConfig::X11GRAB)
+        message(STATUS "libx11/xext/xfixes/xrandr not found - X11 screen capture fallback disabled")
     endif()
 elseif(WIN32)
     find_package(re2 CONFIG REQUIRED)
@@ -436,6 +440,8 @@ set(SOURCES
     src/app/take/JsonlLog.cpp
     src/app/take/TakeManifest.cpp
     src/app/take/TakeStore.cpp
+    src/app/take/DiskSpace.cpp
+    src/app/take/TakeRecovery.cpp
     src/app/compose/CursorTrack.cpp
     src/app/compose/AutoZoom.cpp
     src/app/compose/SpringCamera.cpp
@@ -624,6 +630,8 @@ set(HEADERS
     include/app/take/JsonlLog.h
     include/app/take/TakeManifest.h
     include/app/take/TakeStore.h
+    include/app/take/DiskSpace.h
+    include/app/take/TakeRecovery.h
     include/app/compose/CursorTrack.h
     include/app/compose/AutoZoom.h
     include/app/compose/SpringCamera.h
@@ -813,6 +821,13 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     if(TARGET PkgConfig::PIPEWIRE)
         target_compile_definitions(prism_core PRIVATE PRISM_HAVE_PIPEWIRE)
         target_link_libraries(prism_core PRIVATE PkgConfig::PIPEWIRE)
+    endif()
+    if(TARGET PkgConfig::X11GRAB)
+        target_sources(prism_core PRIVATE
+            src/core/platform/capture/X11GrabBackend.cpp
+            include/core/platform/capture/X11GrabBackend.h)
+        target_compile_definitions(prism_core PRIVATE PRISM_HAVE_X11GRAB)
+        target_link_libraries(prism_core PRIVATE PkgConfig::X11GRAB)
     endif()
     if(TARGET PkgConfig::LIBEVDEV)
         target_compile_definitions(prism_core PRIVATE PRISM_HAVE_EVDEV)

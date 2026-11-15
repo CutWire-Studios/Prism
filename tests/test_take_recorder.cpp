@@ -568,6 +568,90 @@ private slots:
         QVERIFY(manifest->stream(QStringLiteral("screen"))->durationNs > 0);
     }
 
+    void manifestIsUnfinalizedUntilTheTakeFinishes()
+    {
+        QTemporaryDir dir;
+        Rig rig(dir.path());
+        const qint64 o = rig.begin();
+        rig.backend->frame(o + 10 * kMs);
+        QVERIFY(!TakeStore::load(rig.recorder.takeDir())->finalized);
+        rig.stop();
+        QVERIFY(TakeStore::load(rig.recorder.lastTakePath())->finalized);
+    }
+
+    void trayFollowsTheRecorderState()
+    {
+        QVERIFY(!TakeRecorder::isActiveState(TakeRecorder::Idle));
+        for (auto state : {TakeRecorder::Arming, TakeRecorder::Recording, TakeRecorder::Paused,
+                           TakeRecorder::Finalizing})
+            QVERIFY(TakeRecorder::isActiveState(state));
+        QCOMPARE(TakeRecorder::formatElapsed(0), QStringLiteral("0:00"));
+        QCOMPARE(TakeRecorder::formatElapsed(65'400), QStringLiteral("1:05"));
+        QCOMPARE(TakeRecorder::formatElapsed(3'725'000), QStringLiteral("1:02:05"));
+
+        QTemporaryDir dir;
+        Rig rig(dir.path());
+        QVERIFY(!rig.recorder.active());
+        rig.begin();
+        QVERIFY(rig.recorder.active());
+        QVERIFY(rig.recorder.canPause());
+        rig.recorder.pause();
+        QVERIFY(rig.recorder.active());
+        QVERIFY(!rig.recorder.canPause());
+        rig.recorder.resume();
+        rig.stop();
+        QVERIFY(!rig.recorder.active());
+    }
+
+    void stopsGracefullyWhenDiskSpaceRunsOut()
+    {
+        QTemporaryDir dir;
+        Rig rig(dir.path());
+        qint64 free = 10LL * 1024 * 1024 * 1024;
+        rig.recorder.setFreeSpaceProvider([&free](const QString &) { return free; });
+        const qint64 o = rig.begin();
+        rig.backend->frame(o + 10 * kMs);
+        rig.recorder.checkDiskSpace();
+        QCOMPARE(rig.recorder.state(), TakeRecorder::Recording);
+
+        free = 100LL * 1024 * 1024;
+        QSignalSpy errors(&rig.recorder, &TakeRecorder::errorOccurred);
+        rig.recorder.checkDiskSpace();
+        QCOMPARE(errors.size(), 1);
+        QVERIFY(QTest::qWaitFor([&] { return rig.recorder.state() == TakeRecorder::Idle; }, 10000));
+        const auto manifest = TakeStore::load(rig.recorder.lastTakePath());
+        QVERIFY(manifest->finalized);
+        QVERIFY(!manifest->warnings.isEmpty());
+    }
+
+    void refusesToStartWithoutFreeSpace()
+    {
+        QTemporaryDir dir;
+        Rig rig(dir.path());
+        rig.recorder.setFreeSpaceProvider([](const QString &) { return qint64(1024); });
+        QSignalSpy errors(&rig.recorder, &TakeRecorder::errorOccurred);
+        rig.recorder.start();
+        QCOMPARE(rig.recorder.state(), TakeRecorder::Idle);
+        QCOMPARE(errors.size(), 1);
+    }
+
+    void reportsDroppedFramesLive()
+    {
+        QTemporaryDir dir;
+        Rig rig(dir.path());
+        rig.recorder.setEncodeQueueCapacity(1);
+        rig.recorder.holdEncoding(true);
+        const qint64 o = rig.begin();
+        for (int k = 0; k < 6; ++k)
+            rig.backend->frame(o + 10 * kMs + k * 1'000'000'000LL / 30);
+        QSignalSpy drops(&rig.recorder, &TakeRecorder::dropsChanged);
+        QVERIFY(QTest::qWaitFor([&] { return !drops.isEmpty(); }, 2000));
+        const QVariantMap screen = rig.recorder.dropCounts().first().toMap();
+        QVERIFY(screen.value(QStringLiteral("dropped")).toInt() > 0);
+        rig.recorder.holdEncoding(false);
+        rig.stop();
+    }
+
     void unsupportedBackendReportsHint()
     {
         class NoCapture : public FakeBackend {

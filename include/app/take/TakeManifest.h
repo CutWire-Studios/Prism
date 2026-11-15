@@ -45,6 +45,10 @@ struct TakeManifest {
     QVariantList layout;
     QList<TakeMarker> markers;
     QStringList warnings;
+    /// False from the moment a take starts until its recorder finishes it. A manifest without the
+    /// field predates it and counts as finished.
+    bool finalized = true;
+    bool recovered = false;     // finished by crash recovery rather than by the recorder
     QJsonObject unknown;    // top-level fields this build does not know, written back unchanged
 
     const TakeStream *stream(const QString &id) const;

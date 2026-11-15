@@ -3,6 +3,7 @@
 #include "app/take/JsonlLog.h"
 #include "app/take/TakeEvents.h"
 #include "app/take/CaptureExclusion.h"
+#include "app/take/DiskSpace.h"
 #include "app/take/TakeManifest.h"
 #include "core/platform/capture/InputTelemetry.h"
 #include "core/platform/capture/ScreenCaptureBackend.h"
@@ -76,6 +77,17 @@ class TakeRecorder : public QObject {
     Q_PROPERTY(QVariantList layout READ layout NOTIFY layoutChanged)
     Q_PROPERTY(bool ndiAvailable READ ndiAvailable CONSTANT)
 
+    /// True while a take is arming, recording, paused or finalizing; the tray icon follows it.
+    Q_PROPERTY(bool active READ active NOTIFY stateChanged)
+    Q_PROPERTY(bool canPause READ canPause NOTIFY stateChanged)
+    Q_PROPERTY(QString elapsedText READ elapsedText NOTIFY elapsedChanged)
+    /// Minutes of recording the takes folder has room for with the current setup; -1 if unknown.
+    Q_PROPERTY(double minutesLeft READ minutesLeft NOTIFY diskChanged)
+    Q_PROPERTY(bool lowDiskSpace READ lowDiskSpace NOTIFY diskChanged)
+    Q_PROPERTY(QString freeSpaceText READ freeSpaceText NOTIFY diskChanged)
+    /// [{label, dropped}] frames each video stream lost because its encoder fell behind.
+    Q_PROPERTY(QVariantList dropCounts READ dropCounts NOTIFY dropsChanged)
+
 public:
     enum State { Idle, Arming, Recording, Paused, Finalizing };
     Q_ENUM(State)
@@ -102,6 +114,13 @@ public:
     void setEncodeQueueCapacity(int frames) { m_queueCapacity = std::max(1, frames); }
     /// Stops every encoder thread from taking frames off its queue; used by tests.
     void holdEncoding(bool hold);
+    /// Replaces the free-space query (bytes available at a path); used by tests.
+    void setFreeSpaceProvider(std::function<qint64(const QString &)> provider)
+    {
+        m_freeSpace = std::move(provider);
+    }
+    /// Checks free space now, as the recording timer does every few seconds.
+    void checkDiskSpace();
     /// Reads the `record/` settings, and writes them back whenever they change.
     void loadSettings();
 
@@ -121,6 +140,17 @@ public:
     bool ndiAvailable() const;
     QVariantList targets() const;
     bool hasTargetList() const;
+    bool active() const { return isActiveState(m_state); }
+    bool canPause() const { return m_state == Recording; }
+    QString elapsedText() const { return formatElapsed(elapsedMs()); }
+    double minutesLeft() const { return m_minutesLeft; }
+    bool lowDiskSpace() const { return m_minutesLeft >= 0 && m_minutesLeft < DiskSpace::kWarnMinutes; }
+    QString freeSpaceText() const;
+    QVariantList dropCounts() const { return m_dropCounts; }
+
+    static bool isActiveState(State state) { return state != Idle; }
+    /// H:MM:SS, or M:SS under an hour.
+    static QString formatElapsed(qint64 ms);
     bool nativeSelfExclusion() const { return CaptureExclusion::nativeExclusionAvailable(); }
 
     /// Asks the backend for its displays and windows; targets() updates when it answers.
@@ -129,6 +159,8 @@ public:
     Q_INVOKABLE void grantPermission(const QString &id);
     /// Re-runs probe() on the backends. [{id, label, ok, hint}]
     Q_INVOKABLE void refreshProbes();
+    /// Re-estimates how long the takes folder can keep recording.
+    Q_INVOKABLE void refreshDiskSpace();
 
     /// Opens the capture (the OS picker may appear), counts down, then records.
     Q_INVOKABLE void start();
@@ -172,6 +204,8 @@ signals:
     void sourcesChanged();
     void layoutChanged();
     void ndiDiscovered(const QStringList &names);
+    void diskChanged();
+    void dropsChanged();
 
 private:
     struct Sample {
@@ -237,6 +271,9 @@ private:
     ExtraSource *extra(const QString &id) const;
     QVariantList recordedLayout() const;
     void warnDrops(const VideoStream &stream, const QString &label);
+    void updateDrops();
+    QString takesDir() const;
+    qint64 freeBytes() const;
     void flushClicks(bool force, qint64 latestAbsNs);
     void writeCursorEvent(const CursorEvent &event);
     void writeShape(qint64 tNs);
@@ -282,6 +319,11 @@ private:
     QTimer m_elapsedTimer;
     QTimer m_clickTimer;
     QTimer m_sourceTimer;
+    QTimer m_diskTimer;
+    std::function<qint64(const QString &)> m_freeSpace;
+    double m_minutesLeft = -1;
+    qint64 m_freeBytes = -1;
+    QVariantList m_dropCounts;
 
     QString m_takeDir;
     TakeManifest m_manifest;

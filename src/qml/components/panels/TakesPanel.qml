@@ -43,6 +43,8 @@ PanelFrame {
             required property string created
             required property var durationMs
             required property int warnings
+            required property bool recovered
+            required property bool recovering
 
             width: ListView.view.width
             spacing: Theme.spacingSm
@@ -76,6 +78,7 @@ PanelFrame {
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                     text: root.fmtDuration(row.durationMs) + "  ·  " + Qt.formatDateTime(new Date(row.created), Locale.ShortFormat)
+                          + (row.recovering ? "  ·  " + qsTr("Recovering…") : row.recovered ? "  ·  " + qsTr("Recovered") : "")
                           + (row.warnings > 0 ? "  ·  " + qsTr("%n warning(s)", "", row.warnings) : "")
                 }
             }

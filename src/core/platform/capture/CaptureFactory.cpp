@@ -4,6 +4,9 @@
 #if defined(Q_OS_LINUX)
 #include "core/platform/capture/EvdevTelemetry.h"
 #include "core/platform/capture/PortalScreenBackend.h"
+#ifdef PRISM_HAVE_X11GRAB
+#include "core/platform/capture/X11GrabBackend.h"
+#endif
 #elif defined(Q_OS_WIN)
 #include "core/platform/capture/WgcBackend.h"
 #include "core/platform/capture/WinInputTelemetry.h"
@@ -45,7 +48,18 @@ public:
 ScreenCaptureBackend *createScreenCaptureBackend(QObject *parent)
 {
 #if defined(Q_OS_LINUX)
-    return new PortalScreenBackend(parent);
+    auto *portal = new PortalScreenBackend(parent);
+#ifdef PRISM_HAVE_X11GRAB
+    if (X11GrabBackend::sessionIsX11() && !portal->probe().ok) {
+        auto *x11 = new X11GrabBackend(parent);
+        if (x11->probe().ok) {
+            delete portal;
+            return x11;
+        }
+        delete x11;
+    }
+#endif
+    return portal;
 #elif defined(Q_OS_WIN)
     return new WgcBackend(parent);
 #elif defined(Q_OS_MACOS)

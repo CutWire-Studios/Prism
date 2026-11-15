@@ -2,6 +2,7 @@
 
 #include "app/take/TakeManifest.h"
 #include "app/take/TakeRecorder.h"
+#include "app/take/TakeRecovery.h"
 #include "app/take/TakeStore.h"
 
 #include <QDesktopServices>
@@ -18,6 +19,12 @@ TakeModel::TakeModel(QObject *parent)
 {
     refresh();
     connect(TakeRecorder::instance(), &TakeRecorder::takeFinished, this, &TakeModel::refresh);
+}
+
+TakeModel::~TakeModel()
+{
+    if (m_recovery)
+        m_recovery->wait();
 }
 
 void TakeModel::setDirectory(const QString &dir)
@@ -45,6 +52,8 @@ QVariant TakeModel::data(const QModelIndex &index, int role) const
     case CreatedRole: return row.created;
     case DurationMsRole: return row.durationMs;
     case WarningsRole: return row.warnings;
+    case RecoveredRole: return row.recovered;
+    case RecoveringRole: return row.recovering;
     default: return {};
     }
 }
@@ -52,11 +61,14 @@ QVariant TakeModel::data(const QModelIndex &index, int role) const
 QHash<int, QByteArray> TakeModel::roleNames() const
 {
     return {{NameRole, "name"}, {PathRole, "path"}, {CreatedRole, "created"},
-            {DurationMsRole, "durationMs"}, {WarningsRole, "warnings"}};
+            {DurationMsRole, "durationMs"}, {WarningsRole, "warnings"},
+            {RecoveredRole, "recovered"}, {RecoveringRole, "recovering"}};
 }
 
 void TakeModel::refresh()
 {
+    const TakeRecorder *recorder = TakeRecorder::instance();
+    const QString active = recorder->active() ? recorder->takeDir() : QString();
     beginResetModel();
     m_rows.clear();
     for (const TakeStore::Entry &entry : TakeStore::list(m_directory)) {
@@ -70,10 +82,37 @@ void TakeModel::refresh()
                 longest = std::max(longest, s.t0Ns + s.durationNs);
             row.durationMs = longest / 1'000'000;
             row.warnings = int(manifest->warnings.size());
+            row.recovered = manifest->recovered;
+            row.recovering = !manifest->finalized && entry.path != active;
         }
         m_rows.append(row);
     }
     endResetModel();
+    recoverUnfinished();
+}
+
+void TakeModel::recoverUnfinished()
+{
+    if (m_recovery)
+        return;
+    QStringList pending;
+    for (const Row &row : std::as_const(m_rows)) {
+        if (row.recovering && !m_recoveryTried.contains(row.path))
+            pending.append(row.path);
+    }
+    if (pending.isEmpty())
+        return;
+    m_recoveryTried.unite(QSet<QString>(pending.begin(), pending.end()));
+    m_recovery = QThread::create([pending] {
+        for (const QString &path : pending)
+            TakeRecovery::recover(path);
+    });
+    connect(m_recovery, &QThread::finished, this, [this] {
+        m_recovery->deleteLater();
+        m_recovery = nullptr;
+        refresh();
+    });
+    m_recovery->start();
 }
 
 bool TakeModel::rename(int row, const QString &name)
