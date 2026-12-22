@@ -1,0 +1,124 @@
+name: Bug report
+description: Something in Prism isn't working as expected
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Prism. Fill in the fields below.
+        You can attach screenshots or screen recordings on any text box.
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - Windows
+        - macOS
+    validations:
+      required: true
+
+  - type: input
+    id: os_version
+    attributes:
+      label: OS version
+      description: |
+        Linux: distribution and version, plus Wayland or X11.
+        Windows: edition and version (Settings → System → About).
+        macOS: version and chip (Apple menu → About This Mac).
+      placeholder: e.g. Fedora 42 (Wayland), Windows 11 24H2, macOS 15.6 on M2
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Prism version
+      description: Shown in Settings → About. For a nightly, include the full version string.
+      placeholder: e.g. 0.1.2
+    validations:
+      required: true
+
+  - type: dropdown
+    id: variant
+    attributes:
+      label: How did you install Prism?
+      options:
+        - Flatpak
+        - AppImage
+        - Arch package
+        - Windows installer
+        - Windows portable (.zip)
+        - macOS DMG
+        - Homebrew
+        - Built from source
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of Prism?
+      options:
+        - Node graph
+        - Scenes, Live/Staging and take
+        - Sources (video, camera, screen, NDI, text, SVG)
+        - Effects and transitions
+        - Audio
+        - Outputs (windows, NDI, virtual camera, program recording)
+        - Screen recording and Compose
+        - Remote control, OSC, OBS or phone camera
+        - Settings, hotkeys and interface
+        - MCP or Lua scripting
+        - Installation or updates
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What went wrong?
+      description: |
+        Write in plain language, in any language you like. Attach screenshots or a short screen recording if you have them.
+        GitHub only accepts some video types (MP4, MOV, WebM); zip anything else before attaching it.
+      placeholder: |
+        1. What I was doing:
+        2. What I expected:
+        3. What happened instead:
+        4. Steps to reproduce (if you know them):
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Terminal output (if Prism crashed or froze)
+      description: |
+        Start Prism from a terminal, make the problem happen again, and paste what it prints.
+        For the Flatpak: `flatpak run org.cutwire.Prism`.
+        Check the text for anything private, such as file paths or stream addresses, before posting.
+      render: text
+    validations:
+      required: false
+
+  - type: input
+    id: hardware
+    attributes:
+      label: GPU and devices (optional)
+      description: Your GPU, plus any camera, capture card or audio interface involved.
+      placeholder: e.g. NVIDIA RTX 4060, Elgato Cam Link 4K, Focusrite Scarlett 18i20
+    validations:
+      required: false
+
+  - type: textarea
+    id: tested_versions
+    attributes:
+      label: Other versions or packages you tried
+      description: Some bugs only show up in one package. List anything else you tested.
+      placeholder: e.g. Broken in the 0.1.2 Flatpak, works in the 0.1.2 AppImage
+    validations:
+      required: false

@@ -1,0 +1,52 @@
+name: Feature request
+description: Suggest an improvement or new capability for Prism
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing an idea for Prism. Pick a category, then describe what you'd like.
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - New source type or media format
+        - Effect, generator or transition
+        - Audio
+        - Scenes and show control
+        - Program output
+        - Screen recording and Compose
+        - Remote control or integration (OSC, OBS, MCP, ...)
+        - Interface or workflow
+        - Something else
+    validations:
+      required: true
+
+  - type: textarea
+    id: wish
+    attributes:
+      label: I wish Prism could…
+      description: Describe the feature as if you're telling a friend what you want.
+      placeholder: e.g. …send each video's sound to its own outputs on my audio interface
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: What kind of show would you use it for?
+      description: Optional. The event, your setup and how you work around it today help us design it well.
+      placeholder: e.g. Theatre show, clips mixed on a Dante desk, today I route through virtual devices.
+    validations:
+      required: false
+
+  - type: textarea
+    id: extras
+    attributes:
+      label: Extra details (optional)
+      description: Examples, links, mockups, or similar tools that do this well.
+    validations:
+      required: false

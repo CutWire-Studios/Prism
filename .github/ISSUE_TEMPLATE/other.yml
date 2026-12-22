@@ -1,0 +1,24 @@
+name: Other
+description: Questions, packaging help, docs, or anything that isn't a bug or feature request
+title: "[Other]: "
+labels: ["question"]
+body:
+  - type: dropdown
+    id: topic
+    attributes:
+      label: What is this about?
+      options:
+        - Question / how do I…
+        - Packaging / install help
+        - Documentation
+        - Something else
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Tell us more
+      description: What do you need, and any context that might help (OS, install method, screenshots, etc.).
+    validations:
+      required: true
