@@ -18,20 +18,32 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v4
 
+      # vX.Y.Z is a release; vX.Y.Z-rc.N is a release candidate of it, built from the same version
+      # files. The packages carry X.Y.Z because the installers need a numeric version; the tag and
+      # the GitHub pre-release flag tell the RC apart, and the in-app updater ignores pre-releases.
       - name: Check tag matches CMakeLists.txt version
         id: version
         shell: bash
         run: |
           tag_version="${GITHUB_REF_NAME#v}"
-          cmake_version="$(grep -oP '^project\(Prism VERSION \K[0-9]+\.[0-9]+\.[0-9]+' CMakeLists.txt)"
-          if [ "${tag_version}" != "${cmake_version}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} (version ${tag_version}) does not match CMakeLists.txt's project version (${cmake_version})"
+          if [[ ! "${tag_version}" =~ ^([0-9]+\.[0-9]+\.[0-9]+)(-rc\.[0-9]+)?$ ]]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} is neither vX.Y.Z nor vX.Y.Z-rc.N"
             exit 1
           fi
-          echo "version=${tag_version}" >> "$GITHUB_OUTPUT"
+          version="${BASH_REMATCH[1]}"
+          prerelease=false
+          [ -n "${BASH_REMATCH[2]}" ] && prerelease=true
+          cmake_version="$(grep -oP '^project\(Prism VERSION \K[0-9]+\.[0-9]+\.[0-9]+' CMakeLists.txt)"
+          if [ "${version}" != "${cmake_version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} (version ${version}) does not match CMakeLists.txt's project version (${cmake_version})"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${prerelease}" >> "$GITHUB_OUTPUT"
 
       - name: Check the Arch package version matches too
         shell: bash
@@ -112,8 +124,10 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
         run: |
           gh release create "${GITHUB_REF_NAME}" \
+            --prerelease="${PRERELEASE}" \
             --title "Prism ${GITHUB_REF_NAME}" \
             --notes-file notes.md \
             dist/linux-appimage/*.AppImage \
@@ -126,7 +140,7 @@ jobs:
             SHA256SUMS
 
       - name: Update Homebrew Tap
-        if: env.TAP_GITHUB_TOKEN != ''
+        if: env.TAP_GITHUB_TOKEN != '' && needs.verify.outputs.prerelease != 'true'
         continue-on-error: true
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
