@@ -1110,6 +1110,10 @@ beat · kick · tempo</source>
 <context>
     <name>ClipEditTools</name>
     <message>
+        <source>None (hard cut)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Default Camera</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5659,7 +5663,15 @@ Technical detail: %1</source>
 <context>
     <name>SessionManager</name>
     <message>
-        <source>This project was saved by an older version of Prism and cannot be opened.</source>
+        <source>This project was saved by a newer version of Prism. Update Prism to open it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This project was saved by Prism 0.1.x and cannot be opened. Prism opens projects saved by 1.0.0 and later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This project file is damaged and cannot be opened.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -8007,82 +8019,6 @@ Continue anyway? Your phone may not be able to connect.</source>
     </message>
     <message>
         <source>Cut</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Wipe ←</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Wipe →</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Wipe ↑</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Wipe ↓</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Slide ←</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Slide →</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Slide ↑</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Slide ↓</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Dip to Black</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Dip to White</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Additive Glow</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cross Zoom</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Split Door (H)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Split Door (V)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Vortex Spin</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Split 4-Corner</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>3D Gallery Fly</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>3D Cube</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>3D Flip</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
