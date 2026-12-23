@@ -311,7 +311,10 @@ OfflineResult OfflineRenderer::runGif(const OfflineJob &job, QOffscreenSurface *
             if (progress)
                 progress(0.05 * double(k + 1) / double(samples));
         }
-        av_buffersrc_add_frame(src, nullptr);
+        if (const int rc = av_buffersrc_add_frame(src, nullptr); rc < 0) {
+            result.error = avError(rc);
+            return result;
+        }
         palette = av_frame_alloc();
         if (av_buffersink_get_frame(sink, palette) < 0) {
             av_frame_free(&palette);
@@ -337,9 +340,15 @@ OfflineResult OfflineRenderer::runGif(const OfflineJob &job, QOffscreenSurface *
         return result;
     }
     palette->pts = 0;
-    av_buffersrc_add_frame(palSrc, palette);
-    av_buffersrc_add_frame(palSrc, nullptr);
+    const int palRc = av_buffersrc_add_frame(palSrc, palette);
+    const int palEofRc = palRc < 0 ? palRc : av_buffersrc_add_frame(palSrc, nullptr);
     av_frame_free(&palette);
+    if (palEofRc < 0) {
+        // paletteuse without its palette does not fail — it produces a GIF with the wrong colours,
+        // so this has to stop the export rather than carry on quietly.
+        result.error = avError(palEofRc);
+        return result;
+    }
 
     const QByteArray path = job.outputPath.toUtf8();
     AVFormatContext *fmt = nullptr;
@@ -423,11 +432,15 @@ OfflineResult OfflineRenderer::runGif(const OfflineJob &job, QOffscreenSurface *
             progress(0.05 + 0.95 * double(i + 1) / double(total + 1));
     }
     if (!failed) {
-        av_buffersrc_add_frame(src, nullptr);
-        drainFilter();
-        avcodec_send_frame(enc, nullptr);
-        drainEncoder();
-        av_write_trailer(fmt);
+        if (const int rc = av_buffersrc_add_frame(src, nullptr); rc < 0) {
+            result.error = avError(rc);
+            failed = true;
+        } else {
+            drainFilter();
+            avcodec_send_frame(enc, nullptr);
+            drainEncoder();
+            av_write_trailer(fmt);
+        }
     }
     av_frame_free(&filtered);
     av_packet_free(&pkt);
