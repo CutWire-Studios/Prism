@@ -43,6 +43,9 @@ Thumbs.db
 # Dependencies
 vcpkg_installed/
 external/
+# FETCHCONTENT_BASE_DIR: what CI and the README use to cache fetched sources
+.deps/
+.deps-cache/
 
 # Temp files
 *.o
@@ -57,6 +60,10 @@ Testing/
 Test.log
 
 repomix-output.xml
+
+# Packaging output (scripts/package-macos.sh, linuxdeploy)
+dist/
+AppDir/
 
 # Flatpak
 flatpak/build-dir/
