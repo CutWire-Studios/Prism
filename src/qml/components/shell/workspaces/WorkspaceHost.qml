@@ -78,7 +78,6 @@ Item {
                 fraction: node.sizes?.[i] ?? 1 / count,
                 fill: i === fill,
                 leaf: child.split === undefined,
-                holdsPreview: root.holdsPreview(child),
                 minPx: root.minPx(child, horizontal)
             })
             split.addItem(cell)
