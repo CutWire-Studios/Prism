@@ -551,6 +551,23 @@ CutWire Prism is licensed under GPLv3. See [LICENSE](LICENSE) for details.
 
 ## Troubleshooting
 
+### Reporting a problem
+
+**Settings → About → Copy diagnostics** puts the version, your system, the GPU and the recent log
+on the clipboard, with tokens and pairing codes removed. Paste it into the bug report.
+
+Prism also writes a log file, so you do not have to reproduce a fault from a terminal — on some
+distributions Qt sends terminal output to the systemd journal rather than the shell, and you would
+see nothing there. **Settings → About → Log file** shows the path; the same folder keeps the
+previous log, and each is capped at 2 MB.
+
+| Platform | Log folder |
+| :- | :- |
+| Linux | `~/.local/share/Prism/Prism/logs/` |
+| Linux (Flatpak) | `~/.var/app/org.cutwire.Prism/data/Prism/Prism/logs/` |
+| Windows | `%LOCALAPPDATA%\Prism\Prism\logs\` |
+| macOS | `~/Library/Application Support/Prism/Prism/logs/` |
+
 ### FFmpeg not found
 
 - **Linux**: `sudo apt install libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev`
