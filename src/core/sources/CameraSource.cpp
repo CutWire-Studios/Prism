@@ -6,7 +6,9 @@
 #include <QVideoSink>
 #include <QVideoFrame>
 #include <QMediaDevices>
+#include <QTimer>
 #include <QDebug>
+#include <algorithm>
 
 namespace {
 
@@ -36,7 +38,7 @@ QString friendlyCameraError(QCamera::Error err, const QString &msg) {
 class CameraBackend {
 public:
     CameraBackend(const QCameraDevice &device, QString name)
-        : m_name(std::move(name)) {
+        : m_device(device), m_name(std::move(name)) {
         m_camera  = device.isNull() ? new QCamera() : new QCamera(device);
         m_session = new QMediaCaptureSession();
         m_sink    = new QVideoSink();
@@ -55,22 +57,49 @@ public:
                 if (!img.isNull()) {
                     m_frame = std::move(img);
                     ++m_gen;
+                    if (m_failed) {
+                        // Frames again: the device is back. Say so, because the operator was told
+                        // when it went, and clear the error so isMissing() stops flagging it.
+                        m_failed = false;
+                        m_lastError.clear();
+                        m_retry.stop();
+                        ErrorReporter::notice(QObject::tr("%1 is back.").arg(m_name));
+                    }
                 }
             }, Qt::QueuedConnection);
 
         QObject::connect(m_camera, &QCamera::errorOccurred, m_sink,
             [this](QCamera::Error err, const QString &msg) {
+                const bool first = !m_failed;
                 m_lastError = friendlyCameraError(err, msg);
                 m_failed = true;
                 qWarning() << "CameraBackend error:" << err << msg;
-                // Defer: stopping the camera or popping a modal dialog from inside
-                // its own errorOccurred emission is unsafe. m_sink is the context,
-                // so the queued call is dropped if this backend is destroyed first.
-                QMetaObject::invokeMethod(m_sink, [this]() {
+                // Defer: stopping the camera from inside its own errorOccurred emission is
+                // unsafe. m_sink is the context, so the queued call is dropped if this backend is
+                // destroyed first.
+                QMetaObject::invokeMethod(m_sink, [this, first]() {
                     if (m_camera) m_camera->stop();
-                    ErrorReporter::report(m_lastError);
+                    // A toast, not a dialog, and only on the way into the failure: a camera that
+                    // drops out mid-show must not put a modal over the mixer, and the retry below
+                    // would otherwise raise one every few seconds. The node shows it is missing
+                    // for as long as it is, and the program keeps running without it.
+                    if (first)
+                        ErrorReporter::notice(QObject::tr("%1 stopped responding. Prism will reconnect it when it returns.")
+                                                  .arg(m_name));
+                    m_retry.start();
                 }, Qt::QueuedConnection);
             });
+
+        // A camera that is unplugged and plugged back in comes back as a device-list change, but
+        // the node can appear a moment before it will open, and a camera another app had taken
+        // never changes the list at all — so the timer covers both and the signal makes the usual
+        // case immediate.
+        m_retry.setInterval(3000);
+        QObject::connect(&m_retry, &QTimer::timeout, m_sink, [this] { reopen(); });
+        QObject::connect(&m_devices, &QMediaDevices::videoInputsChanged, m_sink, [this] {
+            if (m_failed)
+                reopen();
+        });
 
         m_camera->start();
         qDebug() << "CameraBackend: started" << m_name;
@@ -87,6 +116,22 @@ public:
         delete m_camera;  m_camera  = nullptr;
     }
 
+    // Tries the device again after a failure. Harmless when it is still gone: QCamera reports the
+    // error again, which lands back here, and the retry keeps going.
+    void reopen() {
+        if (!m_failed || !m_camera)
+            return;
+        if (!m_device.isNull()) {
+            const auto inputs = QMediaDevices::videoInputs();
+            const bool present = std::any_of(inputs.cbegin(), inputs.cend(),
+                                             [this](const QCameraDevice &d) { return d.id() == m_device.id(); });
+            if (!present)
+                return;  // still unplugged: wait for it rather than log another failure
+        }
+        qDebug() << "CameraBackend: reopening" << m_name;
+        m_camera->start();
+    }
+
     const QImage &frame()   const { return m_frame; }
     quint64  generation()   const { return m_gen; }
     bool     failed()       const { return m_failed; }
@@ -101,7 +146,10 @@ private:
     quint64 m_gen    = 0;        // bumped on every new frame
     bool    m_failed = false;
     QString m_lastError;
+    QCameraDevice m_device;      // null for "system default"; what reopen() looks for
     QString m_name;
+    QTimer  m_retry;             // runs only while m_failed
+    QMediaDevices m_devices;     // for videoInputsChanged
 };
 
 // ── CameraSource ────────────────────────────────────────────────────────────────
