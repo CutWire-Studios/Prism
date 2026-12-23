@@ -139,6 +139,8 @@ AppController::AppController(QObject *parent)
 {
     s_instance = this;
     ErrorReporter::setHandler([this](const QString &text) { emit errorOccurred(text); });
+    // A notice is shown as a toast: it must never stop a show the way errorOccurred's dialog does.
+    ErrorReporter::setNoticeHandler([this](const QString &text) { emit statusMessage(text, 8000); });
 
     m_compositor = std::make_unique<Compositor>();
     m_venue = std::make_unique<VenueProfile>(VenueProfile::fromSettings());
@@ -253,6 +255,7 @@ AppController::~AppController()
     m_compositor.reset();
     if (s_instance == this) {
         ErrorReporter::setHandler({});
+        ErrorReporter::setNoticeHandler({});
         s_instance = nullptr;
     }
 }

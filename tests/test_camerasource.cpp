@@ -1,4 +1,5 @@
 #include "core/sources/CameraSource.h"
+#include "core/platform/ErrorReporter.h"
 
 #include <QtTest>
 #include <QGuiApplication>
@@ -18,6 +19,29 @@ private slots:
             cam.stop();
             cam.stop();
         }
+    }
+
+    // A camera that drops out mid-show must reach the operator as a notice, never as the dialog
+    // report() raises: ErrorReporter keeps the two channels apart so CameraBackend can pick one.
+    void noticesAndErrorsGoToDifferentHandlers() {
+        QStringList errors;
+        QStringList notices;
+        ErrorReporter::setHandler([&errors](const QString &t) { errors << t; });
+        ErrorReporter::setNoticeHandler([&notices](const QString &t) { notices << t; });
+
+        ErrorReporter::notice(QStringLiteral("Webcam stopped responding."));
+        ErrorReporter::report(QStringLiteral("Something needs attention."));
+        QTRY_COMPARE(notices.size(), 1);
+        QTRY_COMPARE(errors.size(), 1);
+        QCOMPARE(notices.first(), QStringLiteral("Webcam stopped responding."));
+        QCOMPARE(errors.first(), QStringLiteral("Something needs attention."));
+
+        // Clearing a handler must stop delivery, including for a call already queued.
+        ErrorReporter::setNoticeHandler({});
+        ErrorReporter::notice(QStringLiteral("dropped"));
+        QCoreApplication::processEvents();
+        QCOMPARE(notices.size(), 1);
+        ErrorReporter::setHandler({});
     }
 
     void nextFrameWhenNotDirty() {
