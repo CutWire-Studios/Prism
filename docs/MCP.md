@@ -26,7 +26,7 @@ Prism can expose a localhost MCP server so Cursor, Claude Code, or other agents 
 1. **`catalog`** — toolboxes, per-op “when” hints, endpoints, units, limitations (no schemas).
 2. **`toolbox({name})`** — full JSON schemas for ops in that toolbox.
 3. **`apply({ops:[{tool, args}, …]})`** — run mutations in order.
-4. **`inspect({clips:true, detail:true, graph:true})`** — mixer state, clip ids, graph wiring, decks, transition progress, recording.
+4. **`inspect({clips:true, detail:true, graph:true})`** — mixer state, clip ids, graph wiring, decks, transition progress, recording. Add `diagnostics:true` when something is wrong and you need the version, system, GPU and recent log.
 5. **`capture()`** — JPEG still of program output (use to verify a take).
 
 Homepage endpoint: `POST /mcp` with `Authorization: Bearer <token>`.
@@ -57,6 +57,7 @@ Pinned endpoints (`/mcp/sources`, `/mcp/decks`, `/mcp/transition`, `/mcp/panic`,
 | Undo | None. Live takes are immediate |
 | Errors | `{ok:false, error:<code>, detail:<text>}` — `bad_args`, `not_found`, `type_mismatch`, `unknown_op`, `unknown_toolbox`, `wrong_endpoint`, `wrong_toolbox`, `apply_failed`, `capture_failed`, `conflict` |
 | Change detection | Every `inspect` includes `revision`; pass `since:<revision>` to get `{unchanged:true}` when state is current |
+| Diagnostics | `inspect({diagnostics:true})` adds `diagnostics`: one text block with the Prism version and package, the OS, Qt, the GPU, the log file's path and the recent log lines. Tokens, pairing codes and passwords are replaced with `[removed]`. It is the same text as **Settings → About → Copy diagnostics**, so quote it verbatim when filing a bug |
 
 ## Toolbox reference
 
