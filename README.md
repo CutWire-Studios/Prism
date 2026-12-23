@@ -273,16 +273,28 @@ CutWire Prism prioritizes **simplicity over features**. Every button should feel
 
 **All platforms**
 
-- **CMake 3.16+**
-- **Qt 6.5+** — Widgets, OpenGL, Multimedia, Network (and WebSockets for OBS / WebRTC)
+- **CMake 3.25+** and a C++20 compiler
+- **Qt 6.5+** — Core, Gui, Svg, OpenGL, Multimedia, Network, Qml, Quick, QuickControls2,
+  QuickEffects (and WebSockets for OBS / WebRTC)
+- **Skia** — required, and not a system package. Build it once with
+  `third_party/build-skia.sh linux-x64` (or `win-x64` / `mac-arm64` / `mac-x64` / `linux-arm64`);
+  it installs under `third_party/prebuilt/skia/<target>`, where CMake finds it. Point CMake at
+  another copy with `-DPRISM_SKIA_DIR=…`
 - **FFmpeg** — `avcodec`, `avformat`, `avutil`, `swscale`, `swresample`
 - **RE2**, **libzip**, **SoundTouch**
-- **kissfft** and **sol2** — fetched automatically by CMake when not installed
+- **kissfft**, **sol2** and **JUCE** — fetched automatically by CMake when not installed
+  (`PRISM_FETCH_JUCE=OFF` with `PRISM_JUCE_DIR=…` to use your own)
 
 **Linux only**
 
 - **Qt DBus** (screen portal integration)
-- **GStreamer 1.0** (`gstreamer-1.0`, `gstreamer-app-1.0`) — PipeWire screen capture pipeline
+- **GStreamer 1.0** (`gstreamer-1.0`, `gstreamer-app-1.0`, `gstreamer-video-1.0`) — PipeWire
+  screen capture pipeline
+- **libpipewire-0.3** — screen *recording* (the Record workspace). Without it the build still
+  succeeds and recording is disabled
+- **libevdev** — click and key telemetry for recorded takes (optional)
+- **x11**, **xext**, **xfixes**, **xrandr** — the X11 capture fallback used when the portal is
+  unavailable (optional)
 
 **Optional (all platforms when SDKs are present)**
 
@@ -296,11 +308,21 @@ CutWire Prism prioritizes **simplicity over features**. Every button should feel
 
 ```bash
 sudo apt install -y \
-  qt6-base-dev qt6-svg-dev qt6-tools-dev qt6-multimedia-dev qt6-websockets-dev \
+  qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-svg-dev qt6-tools-dev \
+  qt6-multimedia-dev qt6-websockets-dev \
   libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
   libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev \
-  libre2-dev libzip-dev libsoundtouch-dev libssl-dev liblua5.4-dev libgl1-mesa-dev \
-  cmake build-essential pkg-config
+  libre2-dev libzip-dev libsoundtouch-dev libssl-dev liblua5.4-dev \
+  libgl1-mesa-dev libegl1-mesa-dev libdbus-1-dev \
+  libpipewire-0.3-dev libevdev-dev libx11-dev libxext-dev libxfixes-dev libxrandr-dev \
+  libharfbuzz-dev libfreetype6-dev libfontconfig1-dev libexpat1-dev libpng-dev \
+  cmake ninja-build build-essential pkg-config
+```
+
+Then build Skia once (it is not packaged by any distro):
+
+```bash
+third_party/build-skia.sh linux-x64
 ```
 
 #### macOS
