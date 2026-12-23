@@ -158,77 +158,104 @@ build).
 
 | Layer | Technology |
 |-------|-----------|
-| Framework | Qt 6 Widgets — cross-platform GUI |
+| Framework | Qt 6 Quick / QML — cross-platform GUI |
 | Video Decode | FFmpeg (libavcodec, libavformat, libavutil, libswscale, libswresample) |
-| Rendering | OpenGL via `QOpenGLWidget` |
-| Camera / Screen | Qt Multimedia; Linux screen capture uses PipeWire portal + GStreamer; Windows/macOS use `QScreenCapture` / `QWindowCapture` |
+| Rendering | OpenGL, composited off-screen and shown through a QML `PreviewItem` |
+| Camera / Screen sources | Qt Multimedia (`QScreenCapture` / `QWindowCapture`); Linux uses a PipeWire portal + GStreamer pipeline |
+| Screen recording | PipeWire portal on Linux (X11 falls back to an XGetImage grab), Windows Graphics Capture, ScreenCaptureKit on macOS |
 | Text / SVG Rendering | Skia (CPU raster) |
 | Scripting | Lua 5.4 + sol2 (optional) |
+| Audio Effects | JUCE DSP + SoundTouch pedalboard |
 | Audio Analysis | kissfft (FFT spectrum for shaders), vendored BTT beat and tempo tracking (`third_party/`) |
 | Background Removal | ONNX Runtime + MediaPipe selfie-segmentation model (optional) |
 | Pattern Matching | RE2 |
 | Session Bundles | libzip (portable `.prism` packages) |
-| Streaming Output | NDI SDK (optional) |
+| Recording | FFmpeg encoders with NVENC / Quick Sync / AMF / VAAPI where available |
+| Streaming Output | NDI SDK (optional, off in released packages) |
 | Phone Camera | libdatachannel (WebRTC) + OpenSSL + Qt WebSockets (optional) |
-| OBS / Remote Control | Qt WebSockets / Qt Network (optional) |
+| OBS / Remote Control | Qt WebSockets / Qt Network (optional), UDP OSC, localhost MCP |
 | QR Codes | vendored qrcodegen (`third_party/`) |
-| Build System | CMake 3.16+, C++20 |
+| Build System | CMake 3.25+, C++20 |
 | License | GPLv3 (compatible with FFmpeg GPL) |
 
 ## Project Structure
 
-Headers live under `include/` and implementations under `src/`, mirroring the
-same `core/` and `ui/` subtree layout. Code is built into a `prism_core`
-static library that both the `CutWire Prism` app and the unit tests link against.
+Headers live under `include/` and implementations under `src/`, mirroring the same subtree layout.
+Includes are written relative to `include/` (`"core/graph/ClipGraph.h"`). The code builds into a
+`prism_core` static library and a `prism_qml` QML module, which both the `prism` app and the unit
+tests link against. `core/` does not depend on `app/` or `mcp/`.
 
 ```
 src/
   ├── main.cpp
-  ├── core/
-  │   ├── sources/        # MediaSource interface + every source type
+  ├── core/                  # library: prism_core — no UI, no app or mcp includes
+  │   ├── sources/           # MediaSource interface + every source type
   │   │     VideoFileSource, ImageSource, SlideshowSource, CameraSource,
   │   │     ScreenSource, WindowCaptureSource, CanvasSource, ShaderSource,
-  │   │     TextSource, ShapeSource, SvgTemplateSource, NdiSource, WebRtcSource
-  │   ├── media/          # VideoPlayer, AudioDecoder, AudioPlayer,
-  │   │                   # AudioAnalyzer (FFT), ThumbnailExtractor
-  │   ├── project/        # ClipManager, ClipSettings, AssetPathResolver,
-  │   │                   # ProjectPackager (portable .prism session bundles)
-  │   ├── scripting/      # Lua script runtime (sol2) for Script nodes
-  │   └── webrtc/         # Phone-camera signaling, pairing, TLS, RTP depack
-  └── ui/
-      ├── mainwindow/     # MainWindow, DeckController, SourceFactory/Prompt
-      ├── nodes/          # ClipNodeEditor, ClipNodeModel, ClipCard, ClipEditDialog
-      ├── canvas/         # VideoWidget (OpenGL), crop/transform/group editors,
-      ├── editors/        # Shader / Script / Text / SVG template edit dialogs
-      ├── transitions/    # Crossfader and transition logic
-      ├── output/         # OutputHub, OutputWindow, mirror windows,
-      │                   # NDI + virtual-camera program sinks
-      ├── recording/      # ProgramRecorder and recording settings
-      ├── obs/            # OBS WebSocket scene control
-      ├── hotkeys/        # VJ hotkey grid + editor
-      ├── remote/         # Remote control server + protocol
-      ├── session/        # Session save/load, autosave, recovery dialog
-      └── common/         # AssetLibrary, ThumbHelper, Icons, QrCodeHelper
+  │   │     TextSource, ShapeSource, SvgTemplateSource, NdiSource, WebRtcSource,
+  │   │     EffectSources, SceneSource, shared device pool
+  │   ├── media/             # VideoPlayer, AudioDecoder, AudioPlayer, VideoEncoder,
+  │   │                      # AudioAnalyzer (FFT/beat), ThumbnailExtractor
+  │   ├── graph/             # ClipGraph: nodes, ports, edges, expressions, modulators
+  │   ├── render/            # Compositor, framebuffers, TransitionShader
+  │   ├── effects/           # Data-driven shader effect manifests and the prelude
+  │   ├── audio/             # Pedalboard (JUCE/SoundTouch), routing, dsp/
+  │   ├── text/              # Skia text, shapes, SVG templates, keyframes
+  │   ├── platform/capture/  # Per-OS screen capture and input telemetry backends
+  │   ├── project/           # ClipManager, ClipSettings, AssetPathResolver,
+  │   │                      # ProjectPackager (portable .prism bundles)
+  │   ├── scripting/         # Sandboxed Lua runtime (sol2) for Script nodes
+  │   ├── segmentation/      # ONNX background removal
+  │   ├── time/              # Monotonic clock for takes
+  │   └── webrtc/            # Phone-camera signaling, pairing, TLS, RTP depack
+  ├── app/                   # Controllers and feature logic owned by AppController
+  │   ├── mainwindow/        # AppController, DeckController, SourceFactory
+  │   ├── show/              # ShowManager, Scene, cue list, venue profile, preflight
+  │   ├── graph/             # Graph models and the QML-facing GraphRuntime
+  │   ├── nodes/             # Node catalog, capabilities, inspector forms
+  │   ├── take/              # Live/Staging take model and loading
+  │   ├── transitions/       # TransitionController and transition specs
+  │   ├── recording/         # Take recorder, program recorder, disk guards, recovery
+  │   ├── compose/           # Compose graph, offline renderer, export queue, auto-zoom
+  │   ├── output/            # OutputHub, mirror windows, NDI and virtual-camera sinks
+  │   ├── preview/           # PreviewItem and thumbnail plumbing
+  │   ├── editors/           # Shader, script, text and SVG template editing
+  │   ├── session/           # Session save/load, autosave, recovery
+  │   ├── hotkeys/           # Rebindable app shortcuts and scene keys
+  │   ├── remote/            # Remote-control server, OSC server and Control In
+  │   ├── obs/               # OBS WebSocket scene control
+  │   ├── online/updates/    # Update check and self-install
+  │   ├── theme/             # Theme tokens loaded from resources/themes
+  │   └── common/            # AssetLibrary, ThumbHelper, Icons, QrCodeHelper
+  ├── mcp/                   # MCP server: stdio and HTTP transports, catalog, dispatch
+  └── qml/                   # UI: workspace shell, panels, node editor, dialogs
 
-include/                  # Public headers, mirroring the src/ subtree
-forms/                    # Qt Designer .ui files
-third_party/qrcodegen/    # Vendored QR code generator (WebRTC pairing)
-third_party/btt/          # Vendored Beat and Tempo Tracking (Audio Analyzer beat/tempo)
-third_party/softcam/      # Windows virtual-camera backend (fetched + built)
-scripts/                  # webrtc_signaling_server.py (relay), build-windows.ps1
-tests/                    # Qt Test unit tests (linked against prism_core)
-docs/                     # webrtc-phone-camera.md and other notes
+include/                   # Public headers, mirroring the src/ subtree
+third_party/qrcodegen/     # Vendored QR code generator (WebRTC pairing)
+third_party/btt/           # Vendored Beat and Tempo Tracking (audio analyzer)
+third_party/softcam/       # Windows virtual-camera backend (fetched + built)
+third_party/build-skia.sh  # Builds the Skia the app links against
+scripts/                   # Packaging, release and signaling-relay scripts
+tests/                     # Qt Test unit tests (linked against prism_core)
+docs/                      # MCP, recording, scripting, shader data, i18n
+i18n/                      # Translation source catalogue (prism.ts)
 resources/
-  ├── styles/prism.qss    # Theme stylesheet template
-  ├── fonts/              # Lucide SVG icons (ISC)
-  ├── shaders/            # Built-in GLSL presets + slideshow transitions
-  ├── scripts/            # Sample Lua scripts (clock, counter, …)
-  ├── svg-templates/      # Built-in SVG overlay templates
-  └── qml/                # QML overlay templates
+  ├── themes/              # Light, Dark, Frost, Graphite colour tokens + schema
+  ├── workspaces/          # Shipped Live / Record / Compose panel layouts
+  ├── icons/, fonts/       # Lucide SVG icons (ISC)
+  ├── shaders/             # Built-in GLSL generators and effect packs
+  ├── transitions/         # Shader transitions ported from gl-transitions (MIT)
+  ├── text-animations/     # Built-in text animation presets
+  ├── scripts/             # Sample Lua scripts (clock, counter, …)
+  ├── svg-templates/       # Built-in SVG overlay templates
+  ├── models/              # Selfie-segmentation ONNX model
+  └── standby/             # Stay Tuned slate assets
 
-flatpak/                  # Flatpak packaging (org.cutwire.Prism)
-CMakeModules/             # FindFFmpeg / FindNDI / Findre2
-.github/workflows/        # GitHub Actions release workflow (release.yml)
+flatpak/                   # Flatpak packaging (org.cutwire.Prism)
+packaging/                 # Arch PKGBUILD, macOS entitlements
+installer/windows/         # Inno Setup script
+CMakeModules/              # FindSkia / FindFFmpeg / FindNDI / Findre2 and build helpers
+.github/workflows/         # build, tests, package, release, nightly
 ```
 
 ## Design Philosophy
