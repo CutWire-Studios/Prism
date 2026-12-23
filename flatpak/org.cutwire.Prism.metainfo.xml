@@ -102,6 +102,49 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.0.0" date="2026-12-23">
+      <description>
+        <p
+                >The first stable release. Prism is rebuilt on a new interface with three
+                workspaces — Live for the show, Record for screen takes, and Compose for editing
+                them — and adds scenes, a much larger effect library, and agent control.</p>
+        <ul>
+          <li
+                    >New interface, themes and workspaces: Live, Record and Compose, with
+                    rebindable shortcuts throughout</li>
+          <li
+                    >Scenes and a cue list: nest scenes, keep scenes resident, run per-scene
+                    post-processing, and check a show before it goes out</li>
+          <li
+                    >Live and Staging takes replace the A/B decks, with slide-to-go-live and over a
+                    hundred shader transitions</li>
+          <li
+                    >Node graph with groups, frames, reroutes, a searchable add palette,
+                    copy and paste, and per-parameter sockets driven by expressions</li>
+          <li
+                    >Effect packs for colour, blur, light, stylize, distort and feedback, plus
+                    custom GLSL and Lua generators</li>
+          <li
+                    >Modulators, a global BPM clock with tap tempo, and audio analysis with beat,
+                    tempo and loudness outputs</li>
+          <li
+                    >Screen recording with cursor and keystroke tracks, auto-zoom, audio stems and
+                    crash recovery of unfinished takes</li>
+          <li
+                    >Compose edits a take and exports MP4 or GIF offline, with picture-in-picture,
+                    a keystroke overlay and an audio mix</li>
+          <li
+                    >Audio pedalboard with per-port device mapping, level meters and wet/dry
+                    control</li>
+          <li
+                    >Remote control over OSC and an MCP server, so an agent can run the show</li>
+          <li
+                    >Text, shapes and SVG templates now render with Skia, and layer compositing
+                    runs on the GPU</li>
+          <li>In-app update checks and translation support</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.2" date="2026-07-10">
       <description>
         <p
