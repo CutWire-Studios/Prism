@@ -10,27 +10,36 @@
       instant clip triggering with hands-on control of the program output.
     </p>
     <p>
-      Instead of a fixed grid, clips live on a node-based canvas with groups, transform
-      contexts, and audio routing — click to trigger, with no scenes or playlists to manage.
+      A show is a list of scenes, each built on a node canvas: wire sources through effects into
+      the output, stage the next scene, then take it to air with a transition. Prism also records
+      your screen and turns a take into a finished video without leaving the app.
     </p>
     <p>Features:</p>
     <ul>
       <li
-            >Node-based clip canvas with groups, transform contexts, audio routing, and a VJ hotkey grid</li>
+            >Three workspaces — Live for the show, Record for screen takes, Compose for editing them — in a dockable layout you can rearrange</li>
       <li
-            >Many source types: video, images, slideshows, webcams, screen and window capture, GLSL shaders, SVG templates, text, Lua scripts, NDI inputs, and phone cameras over WebRTC</li>
-      <li>Live A/B deck mixing with a crossfader and per-deck speed control</li>
+            >Scenes with their own node graphs: nest them, keep them resident, apply per-scene post-processing, and preflight a show before it goes out</li>
       <li
-            >Per-clip trim, crop, transform, and composited text/image overlay editing</li>
+            >Many source types: video, images, slideshows, webcams, screen and window capture, GLSL shaders, SVG templates, text, Lua scripts, and phone cameras over WebRTC</li>
       <li
-            >Audio spectrum analysis driving shader inputs, plus master audio routing</li>
-      <li>Reusable asset library with drag-and-drop onto the clip canvas</li>
+            >Live and Staging mixing with slide-to-go-live and over a hundred shader transitions</li>
       <li
-            >Program output hub: mirror windows, optional NDI output, virtual-camera output, and program video/audio recording</li>
+            >Effect packs for colour, blur, light, stylize, distort and feedback, plus custom GLSL and Lua generators</li>
       <li
-            >Panic controls: instant blackout, freeze-frame hold, and stay-tuned overlay</li>
-      <li>OBS WebSocket integration and network remote control</li>
-      <li>Session save and load with autosave and smart asset relinking</li>
+            >Modulators, a global BPM clock with tap tempo, and expressions on any parameter</li>
+      <li
+            >Audio analysis driving shader inputs, with beat, tempo and loudness outputs, and an audio pedalboard with per-device routing</li>
+      <li
+            >Screen recording with cursor and keystroke tracks, auto-zoom, audio stems, and recovery of unfinished takes</li>
+      <li
+            >Compose exports MP4 or GIF offline, with picture-in-picture, a keystroke overlay and an audio mix</li>
+      <li
+            >Program output hub: mirror windows, virtual-camera output, and program video and audio recording</li>
+      <li
+            >Panic controls: instant blackout, freeze-frame hold, and a stay-tuned slate</li>
+      <li>Remote control over OSC, OBS WebSocket, a network surface, and an MCP server for agents</li>
+      <li>Session save and load with autosave, smart asset relinking, and portable project packages</li>
     </ul>
   </description>
   <branding>
