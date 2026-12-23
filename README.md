@@ -62,29 +62,29 @@ See [all releases](https://github.com/CutWire-Studios/Prism/releases) for previo
 - **Scenes and Live/Staging**: A show is an ordered list of scenes, each with its own node graph. Stage a scene, then **TAKE** or **CUT** it to Live. Each scene can override the transition, set an end action (hold, loop, auto-advance, black), carry notes and a hotkey, and shows a thumbnail. Preflight lists missing media and devices across all scenes
 - **Master Audio Routing**: Master audio-input and master audio-output nodes for per-device capture and mixing inside the graph
 - **Asset Library**: Reusable sidebar of imported media — drag assets onto the node canvas or double-click to add files
-- **Dockable Control Panel**: Deck previews, crossfader, transitions, and panic controls in a dock widget that can be floated or repositioned
-- **Source Editing**: Per-input trim, crop, and transform via dedicated edit dialogs
+- **Dockable Panels**: Every panel can be split, tabbed, dragged to another dock or torn off into its own window, and the layout is saved per workspace
+- **Source Editing**: Per-input trim, crop, and transform, edited inline in the inspector
   - **Trim**: Set in/out points with frame-accurate playback preview
-  - **Crop**: Visual move/resize crop selector with numeric spinbox controls
+  - **Crop**: Visual move/resize crop selector with numeric controls
   - **Base Canvas**: Drag/resize the source inside a fixed canvas
 - **GLSL Shader Sources**: Built-in visual generators plus custom fragment shaders, including audio-reactive presets
 - **SVG Templates**: Data-driven scoreboards, clocks, countdown timers, lower thirds, and bugs from SVG files with `{token}` placeholders, rendered with Skia
 - **Lua Scripting**: Script nodes that generate live text/data overlays via an embedded Lua runtime (sol2, optional at build time)
 - **Phone Camera (WebRTC)**: Stream a smartphone camera into CutWire Prism over LAN or a public relay, paired by QR code
 - **Audio FFT Visualization**: Real-time spectrum analysis with kissfft-driven shader inputs
-- **Scene Hotkeys**: Bind a key (1–0, Q–P, A–L, Z–M) to a scene; bare key → stage, Shift+key → stage and take
+- **Hotkeys**: Bind a key (1–0, Q–P, A–L, Z–M) to a scene — bare key stages it, Shift+key stages and takes it — plus rebindable app-wide shortcuts with conflict checking
 - **Session & Project Management**: Save/load sessions, autosave, smart asset relinking, and portable `.prism` project export/import
 - **Panic Controls**: Emergency **Blackout**, **Pause** (freeze on current frame), and **Stay Tuned** overlay
 - **Program Output Hub**: Mirror windows, virtual-camera output, program video recording with markers, FLAC program-audio recording, freeze-frame capture, and NDI program output (source builds only)
 - **OBS Integration**: Optional WebSocket connection for scene switching and per-source OBS scene links
 - **Remote Control**: Built-in server for triggering sources and decks from another device on the network
-- **OSC Control**: UDP OSC server (Run → OSC Server…) for show-control software such as Linux Show Player; `/prism/scene/stage <n>`, `/prism/scene/take`, `/prism/scene/next`, `/prism/scene/prev`, `/prism/cut`, `/prism/take`, `/prism/fader` (progress toward Staging), `/prism/{live,staging}/play|pause|toggle|seek`, `/prism/transition/mode|duration`, `/prism/panic`, with optional state feedback to a host/port
+- **OSC Control**: UDP OSC server (**Outputs → OSC…**) for show-control software such as Linux Show Player; `/prism/scene/stage <n>`, `/prism/scene/take`, `/prism/scene/next`, `/prism/scene/prev`, `/prism/cut`, `/prism/take`, `/prism/fader` (progress toward Staging), `/prism/{live,staging}/play|pause|toggle|seek`, `/prism/transition/mode|duration`, `/prism/panic`, with optional state feedback to a host/port
 - **Screen Recording and Compose**: Record takes (screen, cursor, keys, audio, extra sources) and turn them into polished MP4 or GIF exports (see [docs/recording.md](docs/recording.md))
 - **Agent Access**: Optional localhost MCP server so Cursor, Claude Code, or other agents can drive the mixer (off at every launch; see [docs/MCP.md](docs/MCP.md))
 - **Real-time Playback**: FFmpeg decoding on a background thread with low-latency OpenGL compositing
-- **Hardware Acceleration**: NVDEC, VAAPI and Direct3D 11 decoding with zero-copy GPU import where the driver allows, plus NVENC / Quick Sync / AMF / VAAPI encoding for recordings (Tools → Playback & Hardware)
+- **Hardware Acceleration**: NVDEC, VAAPI and Direct3D 11 decoding with zero-copy GPU import where the driver allows, plus NVENC / Quick Sync / AMF / VAAPI encoding for recordings (**Settings → Performance**)
 - **Drag & Drop**: Import media into the asset library or drop files directly onto the node canvas
-- **Dark VJ Theme**: Charcoal UI with teal accents, optimized for low-light live events
+- **Themes**: Light, Dark, Frost and Graphite, with a purple accent and a colour token file you can copy to make your own
 
 ## Screenshots
 
@@ -135,13 +135,24 @@ See [all releases](https://github.com/CutWire-Studios/Prism/releases) for previo
   <img src="docs/prism-ui-screenshot.png" alt="CutWire Prism main window — asset library, node graph canvas, and control panel" width="900">
 </p>
 
-The main window is split into three areas:
+Prism opens in one of three **workspaces**, switched from the title bar. Each is a dockable panel
+layout saved with your settings. Rearrange one in **Settings → Workspaces**: drag a panel onto the
+edge of another to split it, or onto its middle to add a tab, optionally across several windows.
+**Reset** brings a built-in workspace back to its shipped arrangement.
 
-1. **Asset library** (left) — imported media thumbnails; drag clips onto the node canvas or double-click to add files
-2. **Node graph canvas** (center) — visual pipeline of the edited scene's Input, Process, Layer, and Output nodes
-3. **Control panel** (bottom dock) — Live/Staging deck previews, transition progress, transition controls, and panic buttons
+| Workspace | Panels | What it is for |
+| :- | :- | :- |
+| **Live** | Assets, Scenes, Node Graph, Inspector, Mixer, Outputs, Control | Running the show |
+| **Record** | Capture, Permissions, Preview, Takes | Recording screen takes |
+| **Compose** | Preview, Graph, Inspector, Time Strip, Export Queue | Editing a take into an MP4 or GIF |
 
-Program output opens in a separate window (mirror, NDI, virtual camera, or recording).
+In **Live**, the node graph in the centre is the edited scene's pipeline of Input, Process, Layer
+and Output nodes; the Mixer holds the Live and Staging previews, the transition control and the
+panic buttons; and Outputs lists the mirror windows, virtual camera and recordings the program is
+going to.
+
+Program output opens in a separate window (mirror, virtual camera, recording, or NDI in a source
+build).
 
 ### Tech Stack
 
@@ -366,7 +377,7 @@ Or use the helper script (installs vcpkg deps, configures, builds):
 | Virtual camera output | Built-in via [softcam](https://github.com/tshino/softcam) (MIT) — appears as **DirectShow Softcam**; `softcam.dll` is copied next to `prism.exe` at build time |
 | WebRTC phone camera | Build with `-DPRISM_WITH_WEBRTC=ON` + OpenSSL; firewall rules are not auto-opened yet |
 
-Enable virtual camera output from **View → Virtual Camera Output**. In OBS, Zoom, or a browser, pick the camera named **DirectShow Softcam**. Only one softcam sender can run at a time on the system.
+Enable virtual camera output from the **Outputs** panel. In OBS, Zoom, or a browser, pick the camera named **DirectShow Softcam**. Only one softcam sender can run at a time on the system.
 
 ### Build Steps
 
@@ -422,14 +433,14 @@ The workflow uploads the artifacts to the run; it does not create a GitHub Relea
 
 ## Quick Start
 
-1. **Import media**: Use **Media → Add Files…** or **Add Folder…** to populate the asset library on the left
-2. **Add sources**: Click **Add Element** on the canvas (or **Media → Add Element**) to insert video, photos, slideshows, cameras, screen/window capture, canvases, shaders, SVG templates, or NDI sources
+1. **Import media**: Use **File → Add Media Files…** or **Add Media Folder…** to populate the Assets panel
+2. **Add sources**: Press <kbd>Space</kbd> on the node canvas (or **File → Add Source…**) and search for video, photos, slideshows, cameras, screen/window capture, canvases, shaders, SVG templates, text or generators
 3. **Wire the graph**: Connect **Input → Process → Layer → Output** nodes in a scene to build its pipeline
-4. **Stage scenes**: Add scenes in the scene list, click one to stage it, double-click to take it (or assign hotkeys — **View → Edit Hotkeys**)
+4. **Stage scenes**: Add scenes in the Scenes panel, click one to stage it, double-click to take it (or assign hotkeys — **Outputs → Hotkeys…**)
 5. **Mix live**: Take the staged scene with the slider, **TAKE** or **CUT**; set per-clip speed in the Inspector
 6. **Edit a source**: Open node edit dialogs for trim, crop, transform, and layout
-7. **Open output**: Use **View → Show Output** for projection, or enable NDI, virtual camera, or recording from **View**
-8. **Save your show**: Use **Media → Save Session**; sessions autosave and relink missing assets on load
+7. **Open output**: Add a preview output window from the **Outputs** panel for projection, and start recording there too
+8. **Save your show**: Use **File → Save Session**; sessions autosave and relink missing assets on load
 9. **Panic if needed**: Use **Blackout**, **Pause**, or **Stay Tuned** during live events
 10. **Drag & drop**: Drop video or image files onto the asset library or node canvas
 
