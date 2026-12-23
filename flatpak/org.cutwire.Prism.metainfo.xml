@@ -141,6 +141,10 @@
           <li
                     >Text, shapes and SVG templates now render with Skia, and layer compositing
                     runs on the GPU</li>
+          <li
+                    >A camera that is unplugged reconnects when it returns, audio moves to another
+                    output when its device disappears, and a log file plus Copy diagnostics make a
+                    fault reportable</li>
           <li>In-app update checks and translation support</li>
         </ul>
       </description>
