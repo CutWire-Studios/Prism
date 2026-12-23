@@ -4989,6 +4989,14 @@ Technical detail: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1 is back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 stopped responding. Prism will reconnect it when it returns.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Command timed out: %1 %2</source>
         <translation type="unfinished"></translation>
     </message>
