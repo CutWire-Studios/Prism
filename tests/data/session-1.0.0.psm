@@ -1,0 +1,188 @@
+{
+    "assetClipFolders": {
+    },
+    "assetFolders": [
+    ],
+    "assetLibrary": [
+    ],
+    "assetNames": {
+    },
+    "globals": [
+        {
+            "max": 2,
+            "min": 0,
+            "name": "speed",
+            "value": 0.5
+        }
+    ],
+    "hotkeys": [
+    ],
+    "scenes": [
+        {
+            "advanceOnMediaEnd": false,
+            "autoAdvanceMs": 0,
+            "color": "",
+            "endAction": "hold",
+            "excludeFromPost": false,
+            "graph": {
+                "audioEffectNodes": [
+                ],
+                "audioMixerNodes": [
+                ],
+                "connections": [
+                ],
+                "graphVersion": 6,
+                "inputNodes": [
+                    {
+                        "audioOnly": false,
+                        "hasAudio": false,
+                        "id": 1099511627779,
+                        "posX": 20,
+                        "posY": 20,
+                        "repeat": false,
+                        "settings": {
+                            "cropH": 1,
+                            "cropW": 1,
+                            "cropX": 0,
+                            "cropY": 0,
+                            "endTime": -1,
+                            "speed": 1,
+                            "startTime": 0
+                        },
+                        "source": {
+                            "cameraIndex": 0,
+                            "canvasFill": 0,
+                            "canvasHeight": 720,
+                            "canvasWidth": 1280,
+                            "captureId": "",
+                            "color": "#ffffffff",
+                            "displayName": "",
+                            "kind": 11,
+                            "obsSceneName": "",
+                            "path": "",
+                            "preset": "",
+                            "sceneId": "",
+                            "screenIndex": 0,
+                            "shaderCode": "",
+                            "shapeStyle": "",
+                            "slideshowIntervalMs": 3000,
+                            "slideshowTransition": "",
+                            "slideshowTransitionMs": 800,
+                            "svgParams": "",
+                            "svgTemplateId": "",
+                            "textStyle": "",
+                            "textTemplate": "Hello 1.0.0",
+                            "webrtcRelayUrl": "",
+                            "windowIndex": 0
+                        }
+                    }
+                ],
+                "layerNodes": [
+                ],
+                "masterAudioCaptureNodes": [
+                ],
+                "masterAudioInputNodes": [
+                ],
+                "masterAudioNodes": [
+                    {
+                        "deviceId": "Main",
+                        "deviceLabel": "Main",
+                        "devicePorts": [
+                            {
+                                "deviceId": "Main",
+                                "deviceLabel": "Main"
+                            }
+                        ],
+                        "id": 1099511627778,
+                        "posX": 20,
+                        "posY": 20
+                    }
+                ],
+                "nextId": 1099511627780,
+                "outputNode": {
+                    "id": 1099511627777,
+                    "posX": 20,
+                    "posY": 20
+                },
+                "processNodes": [
+                ],
+                "scriptNodes": [
+                ]
+            },
+            "id": "878f57ff-0f78-4bb7-a90f-01425cd6c740",
+            "keepResident": false,
+            "name": "Opener",
+            "notes": "Fixture scene",
+            "serial": 1,
+            "thumbnail": ""
+        },
+        {
+            "advanceOnMediaEnd": false,
+            "autoAdvanceMs": 0,
+            "color": "",
+            "endAction": "hold",
+            "excludeFromPost": false,
+            "graph": {
+                "audioEffectNodes": [
+                ],
+                "audioMixerNodes": [
+                ],
+                "connections": [
+                ],
+                "graphVersion": 6,
+                "inputNodes": [
+                ],
+                "layerNodes": [
+                ],
+                "masterAudioCaptureNodes": [
+                ],
+                "masterAudioInputNodes": [
+                ],
+                "masterAudioNodes": [
+                    {
+                        "deviceId": "Main",
+                        "deviceLabel": "Main",
+                        "devicePorts": [
+                            {
+                                "deviceId": "Main",
+                                "deviceLabel": "Main"
+                            }
+                        ],
+                        "id": 2199023255554,
+                        "posX": 20,
+                        "posY": 20
+                    }
+                ],
+                "nextId": 2199023255555,
+                "outputNode": {
+                    "id": 2199023255553,
+                    "posX": 20,
+                    "posY": 20
+                },
+                "processNodes": [
+                ],
+                "scriptNodes": [
+                ]
+            },
+            "id": "0d783db7-4087-43a6-ad1b-0b29d7794c3a",
+            "keepResident": true,
+            "name": "Second",
+            "notes": "",
+            "serial": 2,
+            "thumbnail": ""
+        }
+    ],
+    "show": {
+        "defaultTransition": {
+            "durationMs": 1000,
+            "mode": "crossfade"
+        },
+        "state": {
+            "editedSceneId": "878f57ff-0f78-4bb7-a90f-01425cd6c740",
+            "liveSceneId": "878f57ff-0f78-4bb7-a90f-01425cd6c740",
+            "stagingSceneId": "0d783db7-4087-43a6-ad1b-0b29d7794c3a"
+        }
+    },
+    "transitionProgress": 0,
+    "version": 4
+}

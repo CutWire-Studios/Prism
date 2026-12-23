@@ -8,6 +8,7 @@
 #include "app/session/SessionManager.h"
 #include "app/show/ShowManager.h"
 #include "core/graph/ClipGraph.h"
+#include "core/render/Compositor.h"
 
 #include <QtTest>
 #include <QTemporaryDir>
@@ -16,6 +17,7 @@
 #include <QJsonArray>
 #include <QStandardPaths>
 #include <QFile>
+#include <QFileInfo>
 
 namespace {
 
@@ -294,6 +296,51 @@ private slots:
         QVERIFY(!session.loadFromFile(path));
         QCOMPARE(failed.size(), 1);
         QVERIFY(failed.first().first().toString().contains(QStringLiteral("0.1.x")));
+    }
+
+    // Loads a session written by 1.0.0 and kept in tests/data. The round-trip tests above change
+    // with the code on both sides, so only a stored file catches a change that stops Prism opening
+    // what 1.0.0 saved — which is the promise that starts at this release.
+    void storedOneZeroSessionLoads() {
+        ShowManager show;
+        ClipManager clips;
+        // A real compositor, unlike the rejection tests above: those stop at the version check,
+        // while a load that gets past it hands the staged sources to the compositor.
+        Compositor compositor;
+        SessionManager session(&show, &compositor, &clips);
+        QSignalSpy failed(&session, &SessionManager::loadFailed);
+        QSignalSpy loaded(&session, &SessionManager::sessionLoaded);
+
+        const QString path = QStringLiteral(PRISM_TEST_DATA_DIR "/session-1.0.0.psm");
+        QVERIFY2(QFileInfo(path).isFile(), qPrintable(path));
+        QVERIFY2(session.loadFromFile(path),
+                 qPrintable(failed.isEmpty() ? QStringLiteral("load failed with no reason")
+                                             : failed.first().first().toString()));
+        QCOMPARE(failed.size(), 0);
+        QCOMPARE(loaded.size(), 1);
+
+        // The scenes, their order and the per-scene settings all survive.
+        QCOMPARE(show.scenes().size(), 2);
+        QCOMPARE(show.scenes().at(0)->name(), QStringLiteral("Opener"));
+        QCOMPARE(show.scenes().at(0)->notes(), QStringLiteral("Fixture scene"));
+        QCOMPARE(show.scenes().at(1)->name(), QStringLiteral("Second"));
+        QVERIFY(show.scenes().at(1)->keepResident());
+        QVERIFY(!show.scenes().at(0)->keepResident());
+
+        // The staged scene and project globals come back too.
+        QCOMPARE(show.stagingScene(), show.scenes().at(1));
+        QCOMPARE(show.globals().size(), 1);
+        QCOMPARE(show.globals().at(0).name, QStringLiteral("speed"));
+        QCOMPARE(show.globals().at(0).value, 0.5);
+        QCOMPARE(show.globals().at(0).max, 2.0);
+
+        // And the graph inside a scene, down to the source's content.
+        ClipGraph *graph = show.scenes().at(0)->graph();
+        const QVector<NodeId> inputs = graph->nodeIdsOfType(ClipGraph::NodeType::Input);
+        QCOMPARE(inputs.size(), 1);
+        const SourceDescriptor desc = graph->sourceDescriptor(inputs.first());
+        QCOMPARE(desc.kind, SourceDescriptor::Kind::Text);
+        QCOMPARE(desc.textTemplate, QStringLiteral("Hello 1.0.0"));
     }
 
     void sessionJsonIsShowShaped() {
