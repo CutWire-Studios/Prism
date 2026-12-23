@@ -13,6 +13,7 @@ cmake_install.cmake
 Makefile
 *.cmake
 !CMakeModules/*.cmake
+!tests/*.cmake
 
 # Qt
 *.pro.user
