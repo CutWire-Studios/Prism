@@ -94,13 +94,28 @@ body:
       required: true
 
   - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        In Prism, open **Settings → About → Copy diagnostics** and paste it here. It carries the
+        version, your system, the GPU and the recent log; tokens and pairing codes are left out.
+        Check the text for anything else private, such as file paths, before posting.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
     id: logs
     attributes:
-      label: Terminal output (if Prism crashed or froze)
+      label: Log file (if Prism crashed or would not start)
       description: |
-        Start Prism from a terminal, make the problem happen again, and paste what it prints.
-        For the Flatpak: `flatpak run org.cutwire.Prism`.
-        Check the text for anything private, such as file paths or stream addresses, before posting.
+        When Prism will not open far enough to copy diagnostics, attach the log instead.
+        **Settings → About → Log file** shows where it is; the same folder keeps the previous one.
+        Linux: `~/.local/share/Prism/Prism/logs/`, or
+        `~/.var/app/org.cutwire.Prism/data/Prism/Prism/logs/` for the Flatpak.
+        Windows: `%LOCALAPPDATA%\Prism\Prism\logs\`.
+        macOS: `~/Library/Application Support/Prism/Prism/logs/`.
       render: text
     validations:
       required: false
