@@ -1012,10 +1012,10 @@ if(Qt6LinguistTools_FOUND)
     if(PRISM_LUPDATE_HAS_QML)
         add_test(NAME Translations
             COMMAND ${CMAKE_COMMAND}
-                -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
-                -DBINARY_DIR=${CMAKE_BINARY_DIR}
+                "-DSOURCE_DIR=${CMAKE_SOURCE_DIR}"
+                "-DBINARY_DIR=${CMAKE_BINARY_DIR}"
                 -DCONFIG=$<CONFIG>
-                -P ${CMAKE_SOURCE_DIR}/CMakeModules/CheckTranslations.cmake
+                -P "${CMAKE_SOURCE_DIR}/CMakeModules/CheckTranslations.cmake"
         )
     else()
         message(STATUS "lupdate has no QML support; skipping the Translations test.")
