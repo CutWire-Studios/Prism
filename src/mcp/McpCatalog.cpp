@@ -591,12 +591,16 @@ QJsonArray homepageTools()
             "When: Read mixer state. Returns revision, fader (transition progress, 0 = Live, 100 = Staging), decks {live, staging} each {clip, name, playing, time, duration}, transition, panic, recording, "
             "NDI, virtual camera, program size. clips=true adds the clip list. detail=true expands "
             "each clip with kind/path/content. graph=true adds nodes and connections. "
+            "diagnostics=true adds the version, system, GPU and recent log as one text block, for "
+            "reporting a fault. "
             "since=<revision> returns {unchanged:true, revision} when nothing changed."),
         objectSchema({{QStringLiteral("clips"), boolProp(QStringLiteral("Include the clip list"))},
                       {QStringLiteral("detail"),
                        boolProp(QStringLiteral("Expand clip rows with kind, path, and content fields"))},
                       {QStringLiteral("graph"),
                        boolProp(QStringLiteral("Include process/layer/Switcher/output nodes and connections"))},
+                      {QStringLiteral("diagnostics"),
+                       boolProp(QStringLiteral("Include version, OS, GPU and the recent log; credentials are removed"))},
                       {QStringLiteral("since"),
                        integerProp(QStringLiteral("Revision from a prior inspect; returns {unchanged:true} when current"))}}),
         toolAnnotations(true, false, true)));

@@ -1,3 +1,4 @@
+#include "core/platform/Diagnostics.h"
 #include "mcp/McpCatalog.h"
 #include "mcp/McpDispatcher.h"
 #include "mcp/McpProtocol.h"
@@ -39,6 +40,7 @@ private slots:
     void serverInitializeWithToken();
     void applyUnknownOp();
     void addSourceAndInspect();
+    void inspectDiagnosticsIsOptionalAndScrubbed();
     void applyBatchStops();
     void setSpeedByClip();
     void renameNonInputNode();
@@ -658,6 +660,28 @@ void TestMcp::sceneToolsEditAndReorder()
     QJsonObject pre = call("preflight", {});
     QVERIFY(pre.value(QStringLiteral("ok")).toBool());
     QVERIFY(pre.value(QStringLiteral("issues")).isArray());
+}
+
+void TestMcp::inspectDiagnosticsIsOptionalAndScrubbed()
+{
+    AppController window(nullptr);
+    prism::mcp::McpDispatcher dispatcher(&window);
+
+    // Off by default: an agent polling inspect must not pay for the log on every call.
+    const QJsonObject plain = dispatcher.inspect({});
+    QVERIFY(plain.value(QStringLiteral("ok")).toBool());
+    QVERIFY(!plain.contains(QStringLiteral("diagnostics")));
+
+    prism::diagnostics::installMessageHandler();
+    qWarning("test_mcp: relay token=supersecret");
+
+    const QJsonObject withReport = dispatcher.inspect({{QStringLiteral("diagnostics"), true}});
+    QVERIFY(withReport.value(QStringLiteral("ok")).toBool());
+    const QString text = withReport.value(QStringLiteral("diagnostics")).toString();
+    QVERIFY(text.contains(QStringLiteral("Prism v")));
+    QVERIFY(text.contains(QStringLiteral("OS:")));
+    QVERIFY2(!text.contains(QStringLiteral("supersecret")),
+             "inspect handed an agent a credential out of the log");
 }
 
 QTEST_MAIN(TestMcp)

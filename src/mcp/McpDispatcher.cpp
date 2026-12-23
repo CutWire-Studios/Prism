@@ -1,4 +1,6 @@
 #include "mcp/McpDispatcher.h"
+
+#include "core/platform/Diagnostics.h"
 #include "mcp/McpCatalog.h"
 #include "app/show/ShowManager.h"
 #include "mcp/McpJson.h"
@@ -227,7 +229,12 @@ QJsonObject McpDispatcher::inspect(const QJsonObject &args) const
     const bool detail = jsonBool(args.value(QStringLiteral("detail")));
     const bool graph = jsonBool(args.value(QStringLiteral("graph")));
     const int since = jsonInt(args.value(QStringLiteral("since")), -1);
-    return m_window->mcpInspect(clips, detail, since, graph);
+    QJsonObject out = m_window->mcpInspect(clips, detail, since, graph);
+    // Merged here rather than in mcpInspect: the report is app-global, so it does not depend on
+    // the window or the revision, and an agent asking for it wants it even on an unchanged reply.
+    if (jsonBool(args.value(QStringLiteral("diagnostics"))))
+        out.insert(QStringLiteral("diagnostics"), prism::diagnostics::report());
+    return out;
 }
 
 QJsonObject McpDispatcher::apply(const QJsonObject &args)
