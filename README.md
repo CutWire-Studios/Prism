@@ -519,11 +519,25 @@ The workflow uploads the artifacts to the run; it does not create a GitHub Relea
 ## Testing
 
 Unit tests use Qt Test and link against the `prism_core` library. They run
-headless (`QT_QPA_PLATFORM=offscreen`) and are registered with CTest:
+headless (they set `QT_QPA_PLATFORM=offscreen` themselves, so no display or Xvfb is needed) and
+are registered with CTest:
 
 ```bash
 cmake --build build
 ctest --test-dir build --output-on-failure
+```
+
+Run them serially, never with `ctest -j`: the suites share test-mode application-data state. A
+suite that has nothing to exercise on the machine skips and still passes, so read the `SKIP` lines
+before concluding that a GL, capture or encoder change is covered.
+
+On Linux there are CMake presets for the usual loops — `dev` (clang + lld, Debug), `dev-gcc` and
+`ci-linux` (what CI builds):
+
+```bash
+cmake --preset dev
+cmake --build --preset dev -j "$(nproc)"   # about 2 GB per job; lower it on a small machine
+ctest --preset dev
 ```
 
 ## Contributing
