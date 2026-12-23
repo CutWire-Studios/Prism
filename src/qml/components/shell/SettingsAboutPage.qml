@@ -48,6 +48,43 @@ SettingsPage {
         }
     }
 
+    SettingsGroupHeader {
+        text: qsTr("Diagnostics")
+        query: page.query
+    }
+
+    SettingsRow {
+        title: qsTr("Copy diagnostics")
+        description: qsTr("Version, system, GPU and the recent log, to paste into a bug report. Tokens and pairing codes are left out.")
+        keywords: "diagnostics log bug report support crash copy clipboard troubleshoot"
+        query: page.query
+
+        ThemedButton {
+            variant: "secondary"
+            glyph: Theme.icons.copy
+            text: qsTr("Copy")
+            onClicked: Diagnostics.copyReport()
+                       ? Toasts.success(qsTr("Diagnostics copied to the clipboard."))
+                       : Toasts.error(qsTr("Could not reach the clipboard."))
+        }
+    }
+
+    SettingsRow {
+        title: qsTr("Log file")
+        description: Diagnostics.hasLogFile ? Diagnostics.logFilePath
+                                            : qsTr("Prism could not open a log file, so it is only logging to the terminal.")
+        keywords: "diagnostics log file folder crash troubleshoot"
+        query: page.query
+
+        ThemedButton {
+            variant: "secondary"
+            glyph: Theme.icons.folder
+            text: qsTr("Show folder")
+            enabled: Diagnostics.hasLogFile
+            onClicked: Diagnostics.revealLogFile()
+        }
+    }
+
     SettingsRow {
         title: qsTr("About Prism")
         description: qsTr("Open-source video editor by CutWire Studios.")

@@ -45,6 +45,8 @@ qt_add_qml_module(prism_qml
         src/app/GraphicsApiChoice.cpp
         include/app/gpu/GpuStatus.h
         src/app/gpu/GpuStatus.cpp
+        include/app/common/DiagnosticsInfo.h
+        src/app/common/DiagnosticsInfo.cpp
         include/app/gpu/GpuPreference.h
         src/app/gpu/GpuPreference.cpp
         include/app/preview/AppCompositor.h
@@ -159,6 +161,7 @@ target_include_directories(prism_qml PRIVATE
     include/app/bin
     include/app/take
     include/app/compose
+    include/app/common
     include/app
 )
 
