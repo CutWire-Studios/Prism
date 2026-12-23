@@ -156,6 +156,8 @@ bool Compositor::makeCurrent() {
         if (prism::hwaccel::renderVendor().isEmpty()) {
             if (const char *vendor = reinterpret_cast<const char *>(glGetString(GL_VENDOR)))
                 prism::hwaccel::setRenderVendor(QString::fromUtf8(vendor));
+            if (const char *renderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER)))
+                prism::hwaccel::setRenderDevice(QString::fromUtf8(renderer));
             prism::gpu::probeRenderDrmNode();
         }
         m_glReady = true;

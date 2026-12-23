@@ -47,6 +47,7 @@ namespace {
 
 QMutex g_renderVendorMutex;
 QString g_renderVendor;
+QString g_renderDevice;
 
 } // namespace
 
@@ -60,6 +61,18 @@ void setRenderVendor(const QString &vendor)
 {
     QMutexLocker lock(&g_renderVendorMutex);
     g_renderVendor = vendor;
+}
+
+QString renderDevice()
+{
+    QMutexLocker lock(&g_renderVendorMutex);
+    return g_renderDevice;
+}
+
+void setRenderDevice(const QString &device)
+{
+    QMutexLocker lock(&g_renderVendorMutex);
+    g_renderDevice = device;
 }
 
 QList<Backend> decodeBackendOrder()

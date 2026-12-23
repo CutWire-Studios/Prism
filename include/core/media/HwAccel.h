@@ -36,6 +36,12 @@ void setRenderVendor(const QString &vendor);
 // The seeded render vendor. Empty until VideoWidget has initialised GL.
 QString renderVendor();
 
+// The GPU Qt renders on, as its GL_RENDERER string — the human-readable name ("NVIDIA GeForce
+// RTX 4060"), where renderVendor() is the family. Seeded from the same probe. Only the
+// diagnostics report reads it; backend selection goes by vendor.
+void setRenderDevice(const QString &device);
+QString renderDevice();
+
 // decodeBackendOrder() for an explicit renderer rather than the seeded one.
 QList<Backend> decodeBackendOrderFor(const QString &renderVendor);
 
