@@ -11,7 +11,9 @@
 #include "core/media/AudioLevelMeter.h"
 #include "core/media/PcmResampler.h"
 #include "core/graph/AudioEffects.h"
+#include <QAudioDevice>
 #include <QAudioFormat>
+#include <QMediaDevices>
 
 class QAudioSink;
 class QIODevice;
@@ -69,6 +71,14 @@ private slots:
 
 private:
     void applyGain(QByteArray &pcmChunk, float gain) const;
+    /// Resolves the configured device, builds the sink and starts it. Leaves m_sink null and
+    /// returns false when no device will take the stream.
+    bool openSink(bool startPaused);
+    /// Rebuilds the sink on the device that is there now and resumes where the audio had got to.
+    /// Called when the device list changes or the sink stops on its own.
+    void reopenOutput();
+    /// The device m_deviceId names, or the system default when it is empty or gone.
+    QAudioDevice resolveOutputDevice(bool *usedFallback) const;
 
     AudioDecoder m_decoder;
     AudioEffectChain m_effectChain;
@@ -85,6 +95,11 @@ private:
     bool m_muted = false;
     int m_delayMs = 0;
     QString m_deviceId;   // empty = system default output
+    QAudioDevice m_activeDevice;      // what the live sink was opened on
+    QMediaDevices m_devices;          // for audioOutputsChanged
+    bool m_onFallbackDevice = false;  // chose the default because m_deviceId was not there
+    bool m_reopening = false;         // guards against re-entering reopenOutput via stateChanged
+    bool m_startedPaused = false;     // so a rebuilt sink comes back suspended, not playing
     qint64 m_silenceBytesPending = 0;
     double m_queuedEndSeconds = 0.0;   // media position at the end of the queued audio
     PcmTapFn m_pcmTap;
