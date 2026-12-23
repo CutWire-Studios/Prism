@@ -45,16 +45,20 @@ Or grab a build for your platform from the [latest release](https://github.com/C
 |----------|---------|
 | Linux | [Flathub](https://flathub.org/apps/org.cutwire.Prism) · [AppImage](https://github.com/CutWire-Studios/Prism/releases/latest) |
 | Windows | [Installer (.exe)](https://github.com/CutWire-Studios/Prism/releases/latest) |
-| macOS | [Build from source](#macos) |
+| macOS | [Disk image (.dmg)](https://github.com/CutWire-Studios/Prism/releases/latest) — Apple silicon |
 
 See [all releases](https://github.com/CutWire-Studios/Prism/releases) for previous versions and full changelogs.
+
+> **NDI is not in the released packages.** They are built with `PRISM_WITH_NDI=OFF`, so the NDI
+> source and NDI program output only appear in a build you make yourself with the NDI SDK
+> installed. See [Building](#building).
 
 ## Features
 
 - **Node Graph Canvas**: Free-form visual pipeline — wire **Input → Process → Layer → Output** nodes; zoom, pan, and minimap for large shows
 - **Process & Layer Nodes**: Crop, flip, and ML background removal in Process nodes; stack and layout multiple inputs in Layer nodes with canvas sizing and transform editing
 - **AI Background Removal**: Remove-Background process node runs MediaPipe's selfie-segmentation model (via ONNX Runtime) to key out a webcam's background live, compositing the subject over the layers below
-- **Multiple Media Source Types**: Video files, images, slideshows, webcams, screen/window capture, custom canvases, GLSL shaders, SVG templates, text, NDI inputs, and phone cameras (WebRTC)
+- **Multiple Media Source Types**: Video files, images, slideshows, webcams, screen/window capture, custom canvases, GLSL shaders, SVG templates, text, phone cameras (WebRTC), and NDI inputs (source builds only)
 - **Scenes and Live/Staging**: A show is an ordered list of scenes, each with its own node graph. Stage a scene, then **TAKE** or **CUT** it to Live. Each scene can override the transition, set an end action (hold, loop, auto-advance, black), carry notes and a hotkey, and shows a thumbnail. Preflight lists missing media and devices across all scenes
 - **Master Audio Routing**: Master audio-input and master audio-output nodes for per-device capture and mixing inside the graph
 - **Asset Library**: Reusable sidebar of imported media — drag assets onto the node canvas or double-click to add files
@@ -71,7 +75,7 @@ See [all releases](https://github.com/CutWire-Studios/Prism/releases) for previo
 - **Scene Hotkeys**: Bind a key (1–0, Q–P, A–L, Z–M) to a scene; bare key → stage, Shift+key → stage and take
 - **Session & Project Management**: Save/load sessions, autosave, smart asset relinking, and portable `.prism` project export/import
 - **Panic Controls**: Emergency **Blackout**, **Pause** (freeze on current frame), and **Stay Tuned** overlay
-- **Program Output Hub**: Mirror windows, optional NDI program output, virtual-camera output, program video recording with markers, FLAC program-audio recording, and freeze-frame capture
+- **Program Output Hub**: Mirror windows, virtual-camera output, program video recording with markers, FLAC program-audio recording, freeze-frame capture, and NDI program output (source builds only)
 - **OBS Integration**: Optional WebSocket connection for scene switching and per-source OBS scene links
 - **Remote Control**: Built-in server for triggering sources and decks from another device on the network
 - **OSC Control**: UDP OSC server (Run → OSC Server…) for show-control software such as Linux Show Player; `/prism/scene/stage <n>`, `/prism/scene/take`, `/prism/scene/next`, `/prism/scene/prev`, `/prism/cut`, `/prism/take`, `/prism/fader` (progress toward Staging), `/prism/{live,staging}/play|pause|toggle|seek`, `/prism/transition/mode|duration`, `/prism/panic`, with optional state feedback to a host/port
@@ -246,7 +250,8 @@ CutWire Prism prioritizes **simplicity over features**. Every button should feel
 
 - **Lua 5.4** — Lua Script nodes (`PRISM_WITH_LUA`, default ON)
 - **libdatachannel** + **OpenSSL** + **Qt WebSockets** — WebRTC phone camera (`PRISM_WITH_WEBRTC`, default ON; libdatachannel fetched by CMake)
-- **NDI SDK** — NDI input/output (`PRISM_WITH_NDI`, default ON; set `NDI_ROOT` on Windows)
+- **NDI SDK** — NDI input/output (`PRISM_WITH_NDI`, default ON; set `NDI_ROOT` on Windows).
+  Released packages are built with this **OFF**
 - **ONNX Runtime** — ML background removal Process node (`PRISM_WITH_SEGMENTATION`, default ON; set `ONNXRUNTIME_ROOT` if not on the default path)
 
 #### Linux (Debian/Ubuntu)
@@ -442,7 +447,7 @@ The workflow uploads the artifacts to the run; it does not create a GitHub Relea
 | Text | Styled text source for titles and lower thirds |
 | Script | Lua-driven dynamic text/data overlays |
 | Network | NDI sources (when NDI runtime is available) |
-| Phone | Smartphone camera over WebRTC (LAN or public relay) — see [docs/webrtc-phone-camera.md](docs/webrtc-phone-camera.md) |
+| Phone | Smartphone camera over WebRTC (LAN or public relay), paired by QR code |
 
 ## Use Cases
 
