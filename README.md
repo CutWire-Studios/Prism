@@ -75,6 +75,7 @@ See [all releases](https://github.com/CutWire-Studios/Prism/releases) for previo
 - **Hotkeys**: Bind a key (1–0, Q–P, A–L, Z–M) to a scene — bare key stages it, Shift+key stages and takes it — plus rebindable app-wide shortcuts with conflict checking
 - **Session & Project Management**: Save/load sessions, autosave, smart asset relinking, and portable `.prism` project export/import
 - **Panic Controls**: Emergency **Blackout**, **Pause** (freeze on current frame), and **Stay Tuned** overlay
+- **Device Recovery**: A camera that is unplugged reconnects by itself when it returns, and audio moves to another output when its device disappears — both as a toast, never a dialog, so nothing interrupts a show in progress
 - **Program Output Hub**: Mirror windows, virtual-camera output, program video recording with markers, FLAC program-audio recording, freeze-frame capture, and NDI program output (source builds only)
 - **OBS Integration**: Optional WebSocket connection for scene switching and per-source OBS scene links
 - **Remote Control**: Built-in server for triggering sources and decks from another device on the network
