@@ -5,6 +5,7 @@
 #include "app/gpu/GpuPreference.h"
 #include "app/graph/GraphRuntime.h"
 #include "app/preview/AppCompositor.h"
+#include "core/platform/Diagnostics.h"
 #include "core/platform/MacPermissions.h"
 #include "core/render/TextLayout.h"
 #include "mcp/McpStdio.h"
@@ -66,6 +67,9 @@ int main(int argc, char *argv[]) {
     // EGL, which has to be chosen before the platform plugin loads.
     QCoreApplication::setOrganizationName(QStringLiteral("Prism"));
     QCoreApplication::setApplicationName(QStringLiteral(PRISM_APP_NAME));
+    // Before anything that logs: the graphics-API guard and the GPU preference below are exactly
+    // what a user who cannot start Prism needs to send us.
+    prism::diagnostics::installMessageHandler();
     [[maybe_unused]] const bool graphicsApiGuarded = prism::graphics::applyAtStartup(argc, argv);
     prism::applyZeroCopyXcbEgl();
 #ifdef Q_OS_WIN

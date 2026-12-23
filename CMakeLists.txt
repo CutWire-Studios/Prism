@@ -487,6 +487,7 @@ set(SOURCES
     src/app/common/QrCodeHelper.cpp
     src/core/platform/MacPermissions.cpp
     src/core/platform/ErrorReporter.cpp
+    src/core/platform/Diagnostics.cpp
     third_party/qrcodegen/qrcodegen.cpp
 )
 
@@ -675,6 +676,7 @@ set(HEADERS
     include/app/common/QrCodeHelper.h
     include/core/platform/MacPermissions.h
     include/core/platform/ErrorReporter.h
+    include/core/platform/Diagnostics.h
     include/core/text/Bezier.h
     include/core/text/BlendMode.h
     include/core/text/Keyframe.h
