@@ -917,6 +917,17 @@ beat · kick · tempo</source>
     </message>
 </context>
 <context>
+    <name>AudioPlayer</name>
+    <message>
+        <source>No audio output is available. Prism will use one as soon as it appears.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio moved to %1 because %2 is no longer available.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CapturePanel</name>
     <message>
         <source>Rectangle</source>
