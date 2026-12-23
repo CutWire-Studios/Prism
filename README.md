@@ -275,7 +275,8 @@ CutWire Prism prioritizes **simplicity over features**. Every button should feel
 
 - **CMake 3.25+** and a C++20 compiler
 - **Qt 6.5+** — Core, Gui, Svg, OpenGL, Multimedia, Network, Qml, Quick, QuickControls2,
-  QuickEffects (and WebSockets for OBS / WebRTC)
+  QuickEffects (and WebSockets for OBS / WebRTC). CI builds and tests against 6.10.3; older
+  releases are not exercised
 - **Skia** — required, and not a system package. Build it once with
   `third_party/build-skia.sh linux-x64` (or `win-x64` / `mac-arm64` / `mac-x64` / `linux-arm64`);
   it installs under `third_party/prebuilt/skia/<target>`, where CMake finds it. Point CMake at
