@@ -29,6 +29,9 @@ public:
 
     static constexpr const char *kExtension      = ".prism";
     static constexpr int         kFormatVersion  = 4;
+    /// Oldest package format this build still opens. Compatibility starts at Prism 1.0.0, which
+    /// shipped format 4; packages written by 0.1.x are refused rather than migrated.
+    static constexpr int         kMinFormatVersion = 4;
     static constexpr const char *kManifestName   = "manifest.json";
     static constexpr const char *kSessionName    = "session.psm";
     static constexpr const char *kAssetsDirName  = "assets";

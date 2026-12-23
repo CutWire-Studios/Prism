@@ -269,8 +269,14 @@ bool SessionManager::loadFromFile(const QString &path) {
         return false;
     }
     const QJsonObject root = doc.object();
-    if (root["version"].toInt() != kFormatVersion) {
-        emit loadFailed(tr("This project was saved by an older version of Prism and cannot be opened."));
+    const int fileVersion = root["version"].toInt();
+    if (fileVersion > kFormatVersion) {
+        emit loadFailed(tr("This project was saved by a newer version of Prism. Update Prism to open it."));
+        return false;
+    }
+    if (fileVersion < kMinFormatVersion) {
+        emit loadFailed(tr("This project was saved by Prism 0.1.x and cannot be opened. "
+                           "Prism opens projects saved by 1.0.0 and later."));
         return false;
     }
 
@@ -281,7 +287,7 @@ bool SessionManager::loadFromFile(const QString &path) {
     m_compositor->setNodeChainStaging({});
 
     if (!m_show->fromJson(root)) {
-        emit loadFailed(tr("This project was saved by an older version of Prism and cannot be opened."));
+        emit loadFailed(tr("This project file is damaged and cannot be opened."));
         return false;
     }
 

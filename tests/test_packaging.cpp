@@ -148,14 +148,29 @@ private slots:
         const QString zipPath = dir.filePath(QStringLiteral("old.prism"));
         QJsonObject manifest;
         manifest.insert(QStringLiteral("format"), QStringLiteral("prism-project"));
-        manifest.insert(QStringLiteral("formatVersion"), ProjectPackager::kFormatVersion - 1);
+        manifest.insert(QStringLiteral("formatVersion"), ProjectPackager::kMinFormatVersion - 1);
         QMap<QString, QByteArray> entries;
         entries.insert(QString::fromUtf8(ProjectPackager::kManifestName),
                        QJsonDocument(manifest).toJson(QJsonDocument::Compact));
         QVERIFY(TestSupport::createZip(zipPath, entries));
         const auto result = ProjectPackager::importPackage(zipPath, dir.filePath(QStringLiteral("out")), true);
         QVERIFY(!result.success);
-        QVERIFY(result.error.contains(QStringLiteral("older version")));
+        QVERIFY(result.error.contains(QStringLiteral("0.1.x")));
+    }
+
+    void projectPackager_newerFormatIsRejected() {
+        QTemporaryDir dir;
+        const QString zipPath = dir.filePath(QStringLiteral("future.prism"));
+        QJsonObject manifest;
+        manifest.insert(QStringLiteral("format"), QStringLiteral("prism-project"));
+        manifest.insert(QStringLiteral("formatVersion"), ProjectPackager::kFormatVersion + 1);
+        QMap<QString, QByteArray> entries;
+        entries.insert(QString::fromUtf8(ProjectPackager::kManifestName),
+                       QJsonDocument(manifest).toJson(QJsonDocument::Compact));
+        QVERIFY(TestSupport::createZip(zipPath, entries));
+        const auto result = ProjectPackager::importPackage(zipPath, dir.filePath(QStringLiteral("out")), true);
+        QVERIFY(!result.success);
+        QVERIFY(result.error.contains(QStringLiteral("newer version")));
     }
 
     void projectPackager_exportEmptySession() {

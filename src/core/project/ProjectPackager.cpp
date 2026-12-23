@@ -489,8 +489,16 @@ ProjectPackager::ImportResult ProjectPackager::importPackage(const QString &pack
         result.error = QStringLiteral("Unsupported package format.");
         return result;
     }
-    if (manifest.value(QStringLiteral("formatVersion")).toInt() != kFormatVersion) {
-        result.error = QStringLiteral("This project was saved by an older version of Prism and cannot be opened.");
+    const int fileVersion = manifest.value(QStringLiteral("formatVersion")).toInt();
+    if (fileVersion > kFormatVersion) {
+        result.error = QStringLiteral(
+            "This project was saved by a newer version of Prism. Update Prism to open it.");
+        return result;
+    }
+    if (fileVersion < kMinFormatVersion) {
+        result.error = QStringLiteral(
+            "This project was saved by Prism 0.1.x and cannot be opened. "
+            "Prism opens projects saved by 1.0.0 and later.");
         return result;
     }
 

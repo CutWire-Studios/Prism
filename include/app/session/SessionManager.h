@@ -54,6 +54,9 @@ public:
     static void pruneBackups(int keepCount = kDefaultBackupRetention);
 
     static constexpr int kFormatVersion = 4;
+    /// Oldest session format this build still opens. Compatibility starts at Prism 1.0.0, which
+    /// shipped format 4; sessions written by 0.1.x are refused rather than migrated.
+    static constexpr int kMinFormatVersion = 4;
 
     QJsonObject buildJson(int transitionProgress, const QJsonArray &hotkeys,
                           const QString &sessionFilePath = {}) const;

@@ -154,7 +154,7 @@ private slots:
                            QJsonDocument(bad).toJson());
             const auto result = runImport(entries);
             QVERIFY(!result.success);
-            QCOMPARE(result.error, QStringLiteral("This project was saved by an older version of Prism and cannot be opened."));
+            QCOMPARE(result.error, QStringLiteral("This project was saved by a newer version of Prism. Update Prism to open it."));
         }
 
         {
@@ -242,7 +242,7 @@ private slots:
         QFile file(path);
         QVERIFY(file.open(QIODevice::WriteOnly));
         QJsonObject root;
-        root.insert(QStringLiteral("version"), SessionManager::kFormatVersion - 1);
+        root.insert(QStringLiteral("version"), SessionManager::kMinFormatVersion - 1);
         file.write(QJsonDocument(root).toJson());
         file.close();
 
@@ -252,7 +252,27 @@ private slots:
         QSignalSpy failed(&session, &SessionManager::loadFailed);
         QVERIFY(!session.loadFromFile(path));
         QCOMPARE(failed.size(), 1);
-        QVERIFY(failed.first().first().toString().contains(QStringLiteral("older version")));
+        QVERIFY(failed.first().first().toString().contains(QStringLiteral("0.1.x")));
+    }
+
+    void sessionFromNewerPrismIsRejected() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("future.psm"));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QJsonObject root;
+        root.insert(QStringLiteral("version"), SessionManager::kFormatVersion + 1);
+        file.write(QJsonDocument(root).toJson());
+        file.close();
+
+        ShowManager show;
+        ClipManager clips;
+        SessionManager session(&show, nullptr, &clips);
+        QSignalSpy failed(&session, &SessionManager::loadFailed);
+        QVERIFY(!session.loadFromFile(path));
+        QCOMPARE(failed.size(), 1);
+        QVERIFY(failed.first().first().toString().contains(QStringLiteral("newer version")));
     }
 
     void v3SessionWithOldKeysIsRefused() {
@@ -273,7 +293,7 @@ private slots:
         QSignalSpy failed(&session, &SessionManager::loadFailed);
         QVERIFY(!session.loadFromFile(path));
         QCOMPARE(failed.size(), 1);
-        QVERIFY(failed.first().first().toString().contains(QStringLiteral("older version")));
+        QVERIFY(failed.first().first().toString().contains(QStringLiteral("0.1.x")));
     }
 
     void sessionJsonIsShowShaped() {
