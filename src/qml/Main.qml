@@ -259,7 +259,12 @@ ApplicationWindow {
         }
     }
 
+    // Only while a take is live. Qt.labs.platform's SystemTrayIcon falls back to the QtWidgets one
+    // where the platform has no native tray, and Prism is a QGuiApplication — creating it then
+    // logs a critical error and gives no tray, so do not pay for that on a launch that never
+    // records. The icon was already hidden outside these states.
     Loader {
+        active: TakeRecorder.active
         source: Qt.resolvedUrl("components/shell/RecordingTray.qml")
         onLoaded: item.window = window
     }
