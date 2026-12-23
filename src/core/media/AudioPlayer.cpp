@@ -67,7 +67,7 @@ bool AudioPlayer::start(const QString &filePath, double startTimeSeconds, bool s
         m_decoder.seek(targetAudioTime);
     }
 
-    m_startedPaused = startPaused;
+    m_paused = startPaused;
     if (!openSink(startPaused)) {
         m_decoder.close();
         return false;
@@ -159,7 +159,6 @@ void AudioPlayer::reopenOutput() {
         resumeAt = m_queuedEndSeconds;
 
     const QString previous = m_activeDevice.description();
-    const bool wasPaused = m_sink && m_sink->state() == QAudio::SuspendedState;
     m_outputDevice = nullptr;
     if (m_sink) {
         m_sink->stop();
@@ -170,7 +169,7 @@ void AudioPlayer::reopenOutput() {
     m_silenceBytesPending = 0;
     m_outputResampler.reset();
 
-    if (!openSink(wasPaused || m_startedPaused)) {
+    if (!openSink(m_paused)) {
         // No device will take the stream. Keep the player alive so the next device change gets
         // another go rather than leaving the deck permanently mute.
         m_reopening = false;
@@ -203,14 +202,16 @@ void AudioPlayer::stop() {
     m_outputResampler.reset();
     m_activeDevice = {};
     m_onFallbackDevice = false;
-    m_startedPaused = false;
+    m_paused = false;
 }
 
 void AudioPlayer::pause() {
+    m_paused = true;
     if (m_sink) m_sink->suspend();
 }
 
 void AudioPlayer::resume() {
+    m_paused = false;
     if (m_sink) m_sink->resume();
 }
 

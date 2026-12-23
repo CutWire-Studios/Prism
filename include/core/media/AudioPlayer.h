@@ -99,7 +99,10 @@ private:
     QMediaDevices m_devices;          // for audioOutputsChanged
     bool m_onFallbackDevice = false;  // chose the default because m_deviceId was not there
     bool m_reopening = false;         // guards against re-entering reopenOutput via stateChanged
-    bool m_startedPaused = false;     // so a rebuilt sink comes back suspended, not playing
+    // Whether the deck is paused, kept by start/pause/resume. A rebuilt sink has to come back in
+    // the state the operator left it in, and a sink whose device died reports StoppedState — not
+    // SuspendedState — so its own state cannot answer this.
+    bool m_paused = false;
     qint64 m_silenceBytesPending = 0;
     double m_queuedEndSeconds = 0.0;   // media position at the end of the queued audio
     PcmTapFn m_pcmTap;
