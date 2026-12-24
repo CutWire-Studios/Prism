@@ -1197,6 +1197,10 @@ beat · kick · tempo</source>
         <source>The take has no screen stream</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>The audio output went away, so the preview is playing without sound.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ComposeGraphPanel</name>
