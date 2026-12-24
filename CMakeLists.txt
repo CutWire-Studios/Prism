@@ -952,12 +952,23 @@ option(PRISM_AUTO_UPDATE_TRANSLATIONS "Run lupdate as part of the default build"
 find_package(Qt6 QUIET COMPONENTS LinguistTools)
 if(Qt6LinguistTools_FOUND)
     file(GLOB PRISM_TS_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/i18n/prism_*.ts")
+    # lupdate must see every source, not only the ones this configuration happens to compile. One
+    # catalogue serves all platforms, so extracting from the target's sources alone silently drops
+    # the strings of whatever is not built here — Windows and macOS capture on a Linux box, the X11
+    # grab without libxrandr, PipeWire without libpipewire — and `-no-obsolete` then deletes them
+    # from the committed file. It also made the Translations test unpassable anywhere the build
+    # differs from the machine that last regenerated it.
+    file(GLOB_RECURSE PRISM_I18N_SOURCES CONFIGURE_DEPENDS
+        "${CMAKE_SOURCE_DIR}/src/*.cpp"
+        "${CMAKE_SOURCE_DIR}/src/*.mm"
+        "${CMAKE_SOURCE_DIR}/include/*.h")
+
     qt_add_translations(prism_core
         TS_FILES
             "${CMAKE_SOURCE_DIR}/i18n/prism.ts"
             ${PRISM_TS_FILES}
         RESOURCE_PREFIX "/i18n"
-        SOURCES ${PRISM_QML_FILES}
+        SOURCES ${PRISM_QML_FILES} ${PRISM_I18N_SOURCES}
         # -locations none: source line numbers in .ts files churn on every edit and make
         # i18n/*.ts conflict across PRs. Translators keep the context and source text.
         LUPDATE_OPTIONS -no-obsolete -locations none
