@@ -14,7 +14,8 @@ Local changes, needed because MSVC's C frontend does not build upstream as-is:
   so a large value also meant an unbounded stack allocation. Prism never calls the setter, so it
   runs at the default 10 either way.
 - `BTT.h`: added `BTT_MAX_NUM_TEMPO_CANDIDATES` for the above.
-- `src/STFT.c`: dropped a stray second semicolon after `output_index` in the struct. MSVC rejects
-  the empty declaration and then treats `Opaque_STFT_Struct` as undefined.
+- `src/STFT.c`: dropped a stray second semicolon after `output_index` in both
+  `Opaque_STFT_Struct` and `Opaque_TWO_STFTS_Struct`. MSVC rejects the empty declaration and then
+  treats the struct as undefined, which cascades into every member access.
 
 Keep this list current when re-vendoring.
