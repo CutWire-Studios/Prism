@@ -965,6 +965,11 @@ if(Qt6LinguistTools_FOUND)
         "${CMAKE_SOURCE_DIR}/include/*.h")
 
     qt_add_translations(prism_core
+        # Without this, qt_add_translations collects every target in the project — including the
+        # FetchContent dependencies — and lupdate then parses .deps/libdatachannel and friends.
+        # That is what made the catalogue differ per platform: the fetched sources are not the same
+        # everywhere, so the regenerated file never matched the committed one.
+        SOURCE_TARGETS prism_core prism_qml
         TS_FILES
             "${CMAKE_SOURCE_DIR}/i18n/prism.ts"
             ${PRISM_TS_FILES}
