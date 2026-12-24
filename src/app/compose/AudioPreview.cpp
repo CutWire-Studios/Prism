@@ -2,6 +2,7 @@
 
 #include <QAudioDevice>
 #include <QAudioSink>
+#include <QDebug>
 #include <QIODevice>
 #include <QMediaDevices>
 
@@ -58,6 +59,23 @@ bool AudioPreview::start(qint64 outputNs)
     m_format = format;
     m_sink = std::make_unique<QAudioSink>(device, format, this);
     m_sink->setBufferSize(format.sampleRate() * format.bytesPerFrame() * 200 / 1000);
+    // A device that goes away stops the sink with an error and nothing else. positionNs() is what
+    // the playhead follows, so without this the preview runs on with a frozen playhead until
+    // someone hits pause. Unlike the live decks this does not reopen: at a desk, losing the sound
+    // of a preview is not worth guessing a device for, and the picture keeps playing.
+    connect(m_sink.get(), &QAudioSink::stateChanged, this, [this](QAudio::State state) {
+        if (state != QAudio::StoppedState || !m_sink || m_sink->error() == QAudio::NoError)
+            return;
+        qWarning() << "AudioPreview: output stopped with error" << m_sink->error();
+        // Deferred: stop() destroys the sink, and doing that inside its own signal emission is a
+        // use-after-free. `this` is the context, so the call is dropped if the preview goes first.
+        QMetaObject::invokeMethod(this, [this] {
+            if (!m_sink)
+                return;
+            stop();
+            emit deviceLost();
+        }, Qt::QueuedConnection);
+    });
     m_device = m_sink->start();
     if (!m_device) {
         m_sink.reset();

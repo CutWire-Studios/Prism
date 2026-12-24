@@ -145,6 +145,7 @@ private:
     void onGraphChanged();
     void rebuildPlan();
     void tick();
+    void onAudioDeviceLost();
     void refreshAudio();
     bool startAudio();
     QString audioKey() const;

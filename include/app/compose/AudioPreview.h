@@ -33,6 +33,11 @@ public:
     /// Whether everything has been mixed and has left the buffers.
     bool finished() const;
 
+signals:
+    /// The output device stopped on its own, usually because it was unplugged or switched away.
+    /// The preview has already torn itself down; the caller should carry on without audio.
+    void deviceLost();
+
 private:
     void pump();
 

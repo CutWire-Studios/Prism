@@ -1,5 +1,7 @@
 #include "app/compose/ComposeGraphController.h"
 
+#include "core/platform/ErrorReporter.h"
+
 #include "core/media/AudioDecoder.h"
 
 #include <QCoreApplication>
@@ -89,6 +91,7 @@ ComposeGraphController::ComposeGraphController(QObject *parent)
     m_autosave.setSingleShot(true);
     m_autosave.setInterval(1000);
     connect(&m_autosave, &QTimer::timeout, this, [this] { save(); });
+    connect(&m_audio, &AudioPreview::deviceLost, this, &ComposeGraphController::onAudioDeviceLost);
     connect(&m_graph, &ComposeGraph::changed, this, &ComposeGraphController::onGraphChanged);
     connect(m_graph.undoStack(), &QUndoStack::canUndoChanged, this, &ComposeGraphController::undoChanged);
     connect(m_graph.undoStack(), &QUndoStack::canRedoChanged, this, &ComposeGraphController::undoChanged);
@@ -451,6 +454,19 @@ bool ComposeGraphController::startAudio()
     }
     m_audioDriven = m_audio.start(m_time);
     return m_audioDriven;
+}
+
+void ComposeGraphController::onAudioDeviceLost()
+{
+    if (!m_audioDriven)
+        return;
+    // Carry on from the playhead on the wall clock instead: the preview keeps playing, it just
+    // loses its sound. tick() takes its time from m_audio.positionNs() while m_audioDriven is set,
+    // and that stops advancing the moment the device goes.
+    m_audioDriven = false;
+    m_playStartTime = m_time;
+    m_playClock.restart();
+    ErrorReporter::notice(tr("The audio output went away, so the preview is playing without sound."));
 }
 
 void ComposeGraphController::play()
