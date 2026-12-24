@@ -177,11 +177,17 @@ jobs:
           # them first so libgstreamer1.0-dev's plain libunwind-dev dependency
           # can actually resolve.
           sudo apt-get purge -y 'libunwind-*-dev' || true
+          # libva* are runtime, not build, deps, and the Test step below needs them: FFmpeg reaches
+          # VA-API through implib-gen stubs whose dlopen failure path is assert(0), so a runner
+          # without them aborts on the first hardware probe instead of falling back to software
+          # decode. tests.yml installs these for the same reason. They are deliberately not bundled
+          # into the AppImage itself — see the --exclude-library below.
           sudo apt-get install -y \
             build-essential cmake ninja-build pkg-config ccache lld \
             libgl1-mesa-dev libegl1-mesa-dev libglib2.0-dev libdbus-1-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
             libre2-dev libzip-dev libssl-dev liblua5.4-dev libsoundtouch-dev \
+            libva2 libva-drm2 libva-x11-2 \
             clang-15 libharfbuzz-dev libexpat1-dev libpng-dev \
             libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libx11-dev libx11-xcb-dev libxext-dev libxfixes-dev libxi-dev libxrender-dev \
