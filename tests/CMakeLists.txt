@@ -25,6 +25,18 @@ function(prism_add_test name)
         set_tests_properties(${name} PROPERTIES
             ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${PRISM_TEST_DLL_DIRS}")
     endif()
+    if(WIN32)
+        # Copy every runtime DLL the linker knows this test needs. Naming the missing one is not
+        # possible from the outside: the loader fails with STATUS_DLL_NOT_FOUND (0xc0000135) before
+        # main() runs and reports no file name, and putting one guessed directory on PATH did not
+        # fix it. TARGET_RUNTIME_DLLS covers everything reached through an imported shared target,
+        # which the PATH entry above does not.
+        add_custom_command(TARGET ${name} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    $<TARGET_RUNTIME_DLLS:${name}> $<TARGET_FILE_DIR:${name}>
+            COMMAND_EXPAND_LISTS
+            VERBATIM)
+    endif()
 endfunction()
 
 prism_add_test(test_recording)
