@@ -276,7 +276,7 @@ bool SessionManager::loadFromFile(const QString &path) {
     }
     if (fileVersion < kMinFormatVersion) {
         emit loadFailed(tr("This project was saved by Prism 0.1.x and cannot be opened. "
-                           "Prism opens projects saved by 1.0.0 and later."));
+                           "Prism opens projects saved by 0.2.0 and later."));
         return false;
     }
 

@@ -498,7 +498,7 @@ ProjectPackager::ImportResult ProjectPackager::importPackage(const QString &pack
     if (fileVersion < kMinFormatVersion) {
         result.error = QStringLiteral(
             "This project was saved by Prism 0.1.x and cannot be opened. "
-            "Prism opens projects saved by 1.0.0 and later.");
+            "Prism opens projects saved by 0.2.0 and later.");
         return result;
     }
 
