@@ -102,10 +102,10 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release version="1.0.0" date="2026-12-23">
+    <release version="0.2.0" date="2026-12-24">
       <description>
         <p
-                >The first stable release. Prism is rebuilt on a new interface with three
+                >The largest release so far. Prism is rebuilt on a new interface with three
                 workspaces — Live for the show, Record for screen takes, and Compose for editing
                 them — and adds scenes, a much larger effect library, and agent control.</p>
         <ul>
