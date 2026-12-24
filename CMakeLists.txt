@@ -873,6 +873,7 @@ else()
         # ScreenCaptureKit is weak-linked: it only exists on macOS 12.3 and later.
         target_sources(prism_core PRIVATE
             include/core/platform/capture/SckBackend.h
+            include/core/platform/capture/MacClock.h
             include/core/platform/capture/MacInputTelemetry.h)
         target_link_libraries(prism_core PUBLIC
             "-framework CoreGraphics"
