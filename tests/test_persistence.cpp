@@ -298,10 +298,10 @@ private slots:
         QVERIFY(failed.first().first().toString().contains(QStringLiteral("0.1.x")));
     }
 
-    // Loads a session written by 1.0.0 and kept in tests/data. The round-trip tests above change
+    // Loads a session written by 0.2.0 and kept in tests/data. The round-trip tests above change
     // with the code on both sides, so only a stored file catches a change that stops Prism opening
-    // what 1.0.0 saved — which is the promise that starts at this release.
-    void storedOneZeroSessionLoads() {
+    // what 0.2.0 saved — which is the promise that starts at this release.
+    void storedZeroTwoSessionLoads() {
         ShowManager show;
         ClipManager clips;
         // A real compositor, unlike the rejection tests above: those stop at the version check,
@@ -311,7 +311,7 @@ private slots:
         QSignalSpy failed(&session, &SessionManager::loadFailed);
         QSignalSpy loaded(&session, &SessionManager::sessionLoaded);
 
-        const QString path = QStringLiteral(PRISM_TEST_DATA_DIR "/session-1.0.0.psm");
+        const QString path = QStringLiteral(PRISM_TEST_DATA_DIR "/session-0.2.0.psm");
         QVERIFY2(QFileInfo(path).isFile(), qPrintable(path));
         QVERIFY2(session.loadFromFile(path),
                  qPrintable(failed.isEmpty() ? QStringLiteral("load failed with no reason")
@@ -340,7 +340,7 @@ private slots:
         QCOMPARE(inputs.size(), 1);
         const SourceDescriptor desc = graph->sourceDescriptor(inputs.first());
         QCOMPARE(desc.kind, SourceDescriptor::Kind::Text);
-        QCOMPARE(desc.textTemplate, QStringLiteral("Hello 1.0.0"));
+        QCOMPARE(desc.textTemplate, QStringLiteral("Hello 0.2.0"));
     }
 
     void sessionJsonIsShowShaped() {

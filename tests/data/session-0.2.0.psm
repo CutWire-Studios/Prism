@@ -71,7 +71,7 @@
                             "svgParams": "",
                             "svgTemplateId": "",
                             "textStyle": "",
-                            "textTemplate": "Hello 1.0.0",
+                            "textTemplate": "Hello 0.2.0",
                             "webrtcRelayUrl": "",
                             "windowIndex": 0
                         }
@@ -109,7 +109,7 @@
                 "scriptNodes": [
                 ]
             },
-            "id": "878f57ff-0f78-4bb7-a90f-01425cd6c740",
+            "id": "39520c4a-cb11-432d-9b67-c5475eebf1c0",
             "keepResident": false,
             "name": "Opener",
             "notes": "Fixture scene",
@@ -164,7 +164,7 @@
                 "scriptNodes": [
                 ]
             },
-            "id": "0d783db7-4087-43a6-ad1b-0b29d7794c3a",
+            "id": "d8290ce9-4450-40f6-b431-da110576b565",
             "keepResident": true,
             "name": "Second",
             "notes": "",
@@ -178,9 +178,9 @@
             "mode": "crossfade"
         },
         "state": {
-            "editedSceneId": "878f57ff-0f78-4bb7-a90f-01425cd6c740",
-            "liveSceneId": "878f57ff-0f78-4bb7-a90f-01425cd6c740",
-            "stagingSceneId": "0d783db7-4087-43a6-ad1b-0b29d7794c3a"
+            "editedSceneId": "39520c4a-cb11-432d-9b67-c5475eebf1c0",
+            "liveSceneId": "39520c4a-cb11-432d-9b67-c5475eebf1c0",
+            "stagingSceneId": "d8290ce9-4450-40f6-b431-da110576b565"
         }
     },
     "transitionProgress": 0,

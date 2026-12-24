@@ -13,15 +13,16 @@ Data for `goldenPixels` in `tests/test_shadereffects.cpp`. Top level is an array
 - `inputs` (optional): `{"<name>": {input spec}}` feeds the effect's extra input ports, named as in the spec's `inputs` array in `effects.json` (e.g. `"b"` for blend, `"in1"` for switch). Each uses the same input spec as `input`, at the case's `size`. A name left out stays unconnected, i.e. a transparent texture.
 - String values in `params` have `$DATA` replaced by this directory, so a `file` param can point at `$DATA/identity2.cube`.
 
-# session-1.0.0.psm
+# session-0.2.0.psm
 
-A session written by Prism 1.0.0, loaded by `storedOneZeroSessionLoads` in
+A session written by Prism 0.2.0, loaded by `storedZeroTwoSessionLoads` in
 `tests/test_persistence.cpp`. It pins the on-disk format: the round-trip tests either side of it
 change with the code on both sides, so only a stored file catches a change that stops Prism opening
-what 1.0.0 saved.
+what 0.2.0 saved. 0.2.0 is where that promise starts — it is the oldest release
+`SessionManager::kMinFormatVersion` accepts.
 
 **Do not regenerate it to make a test pass.** A failure here means either a real break in reading
-1.0.0 sessions, or a deliberate format change that needs a migration step and a decision about
+0.2.0 sessions, or a deliberate format change that needs a migration step and a decision about
 older files first — see [project-format.md](../../.claude/rules/project-format.md). Add a second
 fixture per format version rather than replacing this one.
 
