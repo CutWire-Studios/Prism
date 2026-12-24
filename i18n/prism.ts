@@ -3245,6 +3245,64 @@ beat · kick · tempo</source>
     </message>
 </context>
 <context>
+    <name>MacInputTelemetry</name>
+    <message>
+        <source>Recording clicks and keystrokes needs the Input Monitoring permission. Allow Prism in System Settings &gt; Privacy &amp; Security &gt; Input Monitoring, then quit and reopen Prism.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>MacPermissions</name>
+    <message>
+        <source>Allow Prism in System Settings &gt; Privacy &amp; Security &gt; %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen recording permission</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Allow Prism in System Settings &gt; Privacy &amp; Security &gt; Screen &amp; System Audio Recording, then quit and reopen Prism. macOS applies this only after a restart.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Grant</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Microphone permission</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Microphone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Camera permission</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Input monitoring permission</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clicks and keystrokes need Prism in System Settings &gt; Privacy &amp; Security &gt; Input Monitoring. Restart Prism after allowing it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Accessibility permission</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some macOS versions also need Prism in System Settings &gt; Privacy &amp; Security &gt; Accessibility before keystrokes can be recorded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <source>Untitled</source>
@@ -5596,6 +5654,57 @@ Allow incoming TCP on port(s) %3 until CutWire Prism exits?
     </message>
     <message>
         <source>Delete scene</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SckBackend</name>
+    <message>
+        <source>Display %1 (%2 x %3)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>, main</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not read the list of displays and windows. Check the Screen Recording permission. %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected display is no longer connected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected window is no longer open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose a display or window to record.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not set up screen capture: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not start screen capture: %1. If Screen Recording was just allowed, quit and reopen Prism.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Prism needs the Screen Recording permission. Allow it in System Settings &gt; Privacy &amp; Security &gt; Screen &amp; System Audio Recording, then quit and reopen Prism.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>System audio needs macOS 13 or newer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen recording needs macOS 12.3 or newer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen capture stopped: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -8321,6 +8430,49 @@ Continue anyway? Your phone may not be able to connect.</source>
     </message>
     <message>
         <source>Start pairing</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>WgcBackend</name>
+    <message>
+        <source>Display %1 (%2 x %3)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>, main</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen recording needs Windows 10 version 2004 (build 19041) or newer. Update Windows to use it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Windows Graphics Capture is not supported on this system.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Windows Graphics Capture is not available on this system.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected window is no longer open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected display is no longer connected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose a display or window to record.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The captured window or display was closed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not start Windows screen capture: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
