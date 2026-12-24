@@ -133,6 +133,7 @@ private:
     std::unique_ptr<QTemporaryDir> m_dir;
     std::shared_ptr<ComposeTake> m_take;
     std::unique_ptr<QOffscreenSurface> m_surface;
+    bool m_haveGL = false;
 
 private slots:
     void init()
@@ -144,8 +145,14 @@ private slots:
         QVERIFY(take);
         m_take = std::make_shared<ComposeTake>(*take);
         m_surface = ComposeRenderer::createSurface();
-        if (!m_surface->isValid())
-            QSKIP("No OpenGL context available in this environment");
+        // A valid QOffscreenSurface does not mean a context can be made on it: on a machine with
+        // no GL the surface still comes back valid and every render then fails with "No OpenGL
+        // context is available for rendering". ComposeRenderer::isValid() creates the context, so
+        // it is the probe that actually answers the question. Recorded rather than skipped here,
+        // so the tests that need no GL still run.
+        ComposeRenderer probe;
+        probe.useSurface(m_surface.get());
+        m_haveGL = m_surface->isValid() && probe.isValid();
     }
 
     void frameMath()
@@ -167,6 +174,8 @@ private slots:
 
     void mp4IsReproducibleWithExactFramesAndPts()
     {
+        if (!m_haveGL)
+            QSKIP("No OpenGL context available in this environment");
         QFETCH(int, fps);
         std::atomic_bool cancel{false};
         OfflineRenderer renderer;
@@ -194,6 +203,8 @@ private slots:
 
     void videoOnlyWhenNoAudioPlanned()
     {
+        if (!m_haveGL)
+            QSKIP("No OpenGL context available in this environment");
         std::atomic_bool cancel{false};
         OfflineRenderer renderer;
         const OfflineResult r = renderer.run(job(QStringLiteral("silent.mp4"), QStringLiteral("mp4"), 30, true, false), m_surface.get(), cancel, {});
@@ -203,6 +214,8 @@ private slots:
 
     void cancelMidExportRemovesPartialFile()
     {
+        if (!m_haveGL)
+            QSKIP("No OpenGL context available in this environment");
         std::atomic_bool cancel{false};
         OfflineRenderer renderer;
         OfflineJob j = job(QStringLiteral("cancelled.mp4"), QStringLiteral("mp4"), 30, true, true);
@@ -217,6 +230,8 @@ private slots:
 
     void gifHasCappedFrameCount()
     {
+        if (!m_haveGL)
+            QSKIP("No OpenGL context available in this environment");
         std::atomic_bool cancel{false};
         OfflineRenderer renderer;
         OfflineJob j = job(QStringLiteral("clip.gif"), QStringLiteral("gif"), 60, false, true);
@@ -246,6 +261,8 @@ private slots:
 
     void pipAndKeystrokesDrawIntoTheFrame()
     {
+        if (!m_haveGL)
+            QSKIP("No OpenGL context available in this environment");
         OfflineJob j = job(QStringLiteral("unused.mp4"), QStringLiteral("mp4"), 30, true, false);
         ComposeRenderer r;
         r.useSurface(m_surface.get());
@@ -277,6 +294,8 @@ private slots:
 
     void exporterRunsOnWorkerAndCancels()
     {
+        if (!m_haveGL)
+            QSKIP("No OpenGL context available in this environment");
         Exporter exporter;
         QSignalSpy finished(&exporter, &Exporter::finished);
         OfflineJob j = job(QStringLiteral("threaded.mp4"), QStringLiteral("mp4"), 30, true, true);

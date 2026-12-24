@@ -1,6 +1,7 @@
 #include "ComposeTakeFixture.h"
 
 #include "app/compose/ComposeGraphController.h"
+#include "app/compose/ComposeRenderer.h"
 #include "app/compose/ExportQueue.h"
 #include "app/compose/KeystrokeOverlay.h"
 #include "app/compose/PipPlacement.h"
@@ -420,8 +421,12 @@ private slots:
         QVERIFY(ComposeFixture::writeFullTake(dir.path()));
         ComposeGraphController c;
         QVERIFY(c.openTake(dir.path()));
+        // isValid() on the surface is not enough: it comes back valid on a machine with no GL and
+        // the export then fails frame by frame. ComposeRenderer::isValid() creates the context.
         auto offscreen = ComposeRenderer::createSurface();
-        if (!offscreen->isValid())
+        ComposeRenderer probe;
+        probe.useSurface(offscreen.get());
+        if (!offscreen->isValid() || !probe.isValid())
             QSKIP("No OpenGL context available in this environment");
 
         ExportQueue queue;
