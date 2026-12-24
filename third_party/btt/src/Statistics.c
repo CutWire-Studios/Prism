@@ -502,7 +502,9 @@ double     adaptive_threshold_update(AdaptiveThreshold* self, double     x)
 /*--------------------------------------------------------------------*/
 double     statistics_random_flat()
 {
-  return random() / (double)RAND_MAX;
+  /* rand(), not random(): the latter is POSIX and absent from the MSVC CRT. RAND_MAX is rand()'s
+     own bound, so the two are consistent on every platform, which random() never was here. */
+  return rand() / (double)RAND_MAX;
 }
 
 /*--------------------------------------------------------------------*/
