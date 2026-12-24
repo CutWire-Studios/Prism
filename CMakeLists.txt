@@ -817,10 +817,13 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_sources(prism_core PRIVATE
         include/core/platform/capture/PortalSession.h
         include/core/platform/capture/PortalScreenBackend.h
-        include/core/platform/capture/PipeWireStream.h
         include/core/platform/capture/EvdevKeymap.h
         include/core/platform/capture/EvdevTelemetry.h)
     if(TARGET PkgConfig::PIPEWIRE)
+        # The header goes in only with its .cpp. Listed unconditionally it still reaches AUTOMOC,
+        # and the metatype thunks moc writes for a QObject reference its constructor and
+        # destructor — which a build without PipeWire never compiles, so the link fails.
+        target_sources(prism_core PRIVATE include/core/platform/capture/PipeWireStream.h)
         target_compile_definitions(prism_core PRIVATE PRISM_HAVE_PIPEWIRE)
         target_link_libraries(prism_core PRIVATE PkgConfig::PIPEWIRE)
     endif()
