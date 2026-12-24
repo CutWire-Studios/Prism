@@ -5690,7 +5690,7 @@ Technical detail: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This project was saved by Prism 0.1.x and cannot be opened. Prism opens projects saved by 1.0.0 and later.</source>
+        <source>This project was saved by Prism 0.1.x and cannot be opened. Prism opens projects saved by 0.2.0 and later.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
