@@ -1,5 +1,17 @@
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
+# onnxruntime.dll is copied next to prism.exe, never next to the test executables, which live in
+# tests/. A test whose link pulled in the segmentation objects then cannot start at all on Windows
+# — the loader fails with STATUS_DLL_NOT_FOUND (0xc0000135) before main() runs, which looks like a
+# crash rather than a missing file. Put its directory on the tests' PATH instead of copying the DLL
+# once per test target.
+set(PRISM_TEST_DLL_DIRS "")
+if(WIN32 AND PRISM_HAVE_SEGMENTATION AND ONNXRUNTIME_RUNTIME_LIBS)
+    list(GET ONNXRUNTIME_RUNTIME_LIBS 0 _prism_onnx_lib)
+    get_filename_component(_prism_onnx_dir "${_prism_onnx_lib}" DIRECTORY)
+    list(APPEND PRISM_TEST_DLL_DIRS "${_prism_onnx_dir}")
+endif()
+
 function(prism_add_test name)
     qt_add_executable(${name} ${name}.cpp)
     target_link_libraries(${name} PRIVATE prism_core Qt6::Test)
@@ -9,6 +21,10 @@ function(prism_add_test name)
     target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     add_test(NAME ${name} COMMAND ${name})
     set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    if(PRISM_TEST_DLL_DIRS)
+        set_tests_properties(${name} PROPERTIES
+            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${PRISM_TEST_DLL_DIRS}")
+    endif()
 endfunction()
 
 prism_add_test(test_recording)
