@@ -3,5 +3,18 @@ Beat and Tempo Tracking (BTT) by Michael Krzyzaniak, MIT licensed (see LICENSE).
 Upstream: https://github.com/michaelkrzyzaniak/Beat-and-Tempo-Tracking
 Commit: c039090f1af771092d95c3ffc402e557940f7384
 
-Vendored unmodified: BTT.h, LICENSE and src/{BTT,DFT,STFT,Filter,Statistics,fastsin}.{c,h}.
+Vendored: BTT.h, LICENSE and src/{BTT,DFT,STFT,Filter,Statistics,fastsin}.{c,h}.
 Used by AudioAnalyzer for the tempo-tracked `beat` and `tempo` outputs.
+
+Local changes, needed because MSVC's C frontend does not build upstream as-is:
+
+- `src/BTT.c`: the three tempo-candidate arrays were C99 variable-length arrays, which MSVC has
+  never implemented. They are now `BTT_MAX_NUM_TEMPO_CANDIDATES` long, and
+  `btt_set_num_tempo_candidates` clamps to that bound — it previously clamped only the lower one,
+  so a large value also meant an unbounded stack allocation. Prism never calls the setter, so it
+  runs at the default 10 either way.
+- `BTT.h`: added `BTT_MAX_NUM_TEMPO_CANDIDATES` for the above.
+- `src/STFT.c`: dropped a stray second semicolon after `output_index` in the struct. MSVC rejects
+  the empty declaration and then treats `Opaque_STFT_Struct` as undefined.
+
+Keep this list current when re-vendoring.

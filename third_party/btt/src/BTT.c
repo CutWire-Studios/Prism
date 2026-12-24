@@ -460,7 +460,7 @@ void btt_tempo_tracking              (BTT* self)
   
   //pick peaks from autocorrelation
   float old_derivative = 1, new_derivative;
-  int candidate_tempo_lags[self->num_tempo_candidates];
+  int candidate_tempo_lags[BTT_MAX_NUM_TEMPO_CANDIDATES];
   for(i=0; i<self->num_tempo_candidates; candidate_tempo_lags[i++]=self->min_lag);
   int min_lag_index = 0;
   for(i=self->min_lag; i<self->max_lag-1; i++)
@@ -481,8 +481,8 @@ void btt_tempo_tracking              (BTT* self)
     }
 
   //cross correlate with pulses and get score components
-  float score_max     [self->num_tempo_candidates];
-  float score_variance[self->num_tempo_candidates];
+  float score_max     [BTT_MAX_NUM_TEMPO_CANDIDATES];
+  float score_variance[BTT_MAX_NUM_TEMPO_CANDIDATES];
   float sum_of_score_max      = 0;
   float sum_of_score_variance = 0;
   int   num_pulses            = BTT_DEFAULT_XCORR_NUM_PULSES;
@@ -840,6 +840,8 @@ void      btt_set_num_tempo_candidates         (BTT* self, int num_candidates)
 {
   if(num_candidates < 1)
     num_candidates = 1;
+  if(num_candidates > BTT_MAX_NUM_TEMPO_CANDIDATES)
+    num_candidates = BTT_MAX_NUM_TEMPO_CANDIDATES;
   self->num_tempo_candidates = num_candidates;
 }
 

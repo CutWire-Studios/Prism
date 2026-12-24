@@ -64,6 +64,7 @@ typedef enum
 #define BTT_DEFAULT_SPECTRAL_COMPRESSION_GAMMA       0     // COMPRESSED(spectrum) = log(1+gamma|spectrum|) / log(1+gamma)
 #define BTT_DEFAULT_AUTOCORRELATION_EXPONENT         0.5   // for generalized autocorrelation
 #define BTT_DEFAULT_NUM_TEMPO_CANDIDATES             10    //
+#define BTT_MAX_NUM_TEMPO_CANDIDATES                 64    // local: bounds the candidate arrays
 #define BTT_DEFAULT_TRACKING_MODE                    BTT_ONSET_AND_TEMPO_AND_BEAT_TRACKING
 #define BTT_DEFAULT_OSS_FILTER_CUTOFF                10    // Hz
 #define BTT_DEFAULT_USE_AMP_NORMALIZATION            0     // false
