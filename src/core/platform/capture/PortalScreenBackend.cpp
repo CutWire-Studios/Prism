@@ -75,8 +75,12 @@ void PortalScreenBackend::start(const CaptureTarget &target)
 
 void PortalScreenBackend::stop()
 {
+#ifdef PRISM_HAVE_PIPEWIRE
+    // Only this build has the full PipeWireStream type; without it the header's forward
+    // declaration is all there is, and m_stream is never set in the first place.
     if (m_stream)
         m_stream->stop();
+#endif
     m_portal->close();
     setState(State::Idle);
 }
