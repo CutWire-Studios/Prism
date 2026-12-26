@@ -540,7 +540,11 @@ jobs:
 
   macos:
     name: macOS disk image (arm64)
-    runs-on: macos-26
+    # macos-15, matching tests.yml. macos-26 came over with the Drift workflow port and nothing
+    # here depends on it — the deployment target is pinned to 11.0 in CMakeLists.txt and the
+    # dependencies come from Homebrew — while GitHub refused to allocate it a runner six times
+    # running ("The job was not acquired by Runner of type hosted"), which blocks every release tag.
+    runs-on: macos-15
     if: inputs.platform == 'all' || inputs.platform == 'macos'
     timeout-minutes: 180
     steps:
