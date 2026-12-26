@@ -1,0 +1,8 @@
+# The Translations test compares i18n/*.ts byte for byte (cmake -E compare_files), so a Windows
+# checkout must not turn them into CRLF: lupdate rewrites the file, the bytes differ, and the test
+# fails. `git diff` normalises line endings and shows nothing, which makes it look like the
+# catalogue is stale for no reason.
+i18n/*.ts text eol=lf
+
+# Same reason: the stored session fixture is byte-compared against what the code writes.
+tests/data/*.psm text eol=lf
