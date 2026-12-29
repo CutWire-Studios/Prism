@@ -27,6 +27,12 @@
 #include "include/ports/SkFontMgr_empty.h"
 #endif
 
+// Static-library resources are only pulled into the link when something references them.
+static void initFontResources()
+{
+    Q_INIT_RESOURCE(resources);
+}
+
 namespace prism::skia {
 
 namespace {
@@ -143,6 +149,7 @@ sk_sp<SkFontMgr> systemFontMgr()
     static sk_sp<SkFontMgr> mgr;
     static std::once_flag once;
     std::call_once(once, [] {
+        initFontResources();
         sk_sp<SkFontMgr> base = makePlatformFontMgr();
         std::vector<sk_sp<SkTypeface>> faces;
         QDirIterator it(QStringLiteral(":/fonts"), {QStringLiteral("*.ttf")}, QDir::Files,
