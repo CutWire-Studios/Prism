@@ -43,11 +43,16 @@ struct ListeningServer {
         settings.setValue(QStringLiteral("osc/enabled"), true);
         settings.setValue(QStringLiteral("osc/port"), kTestPort);
         settings.setValue(QStringLiteral("osc/feedbackHost"), QString());
+        // applySettings() reads these back through a QSettings of its own, and finding osc/enabled
+        // unset makes it return true without ever binding, so flush before starting the server.
+        settings.sync();
         ok = server.applySettings();
     }
     ~ListeningServer() {
         server.stop();
-        QSettings().setValue(QStringLiteral("osc/enabled"), false);
+        QSettings settings;
+        settings.setValue(QStringLiteral("osc/enabled"), false);
+        settings.sync();
     }
     void fire(const QString &address, const QVariantList &args = {}) {
         sock.writeDatagram(OscProtocol::encode({address, args}), QHostAddress::LocalHost, kTestPort);
@@ -64,6 +69,16 @@ class TestOsc : public QObject {
     Q_OBJECT
 
 private slots:
+    void initTestCase() {
+        // Pin the settings backend: the server reads its port back through its own QSettings, and
+        // Windows' native registry backend does not behave like the INI files every other platform
+        // gets, so the suite would only pass on Linux.
+        QCoreApplication::setOrganizationName(QStringLiteral("PrismTest"));
+        QCoreApplication::setApplicationName(QStringLiteral("test_osc"));
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings().clear();
+    }
+
     void encode_layout() {
         const QByteArray bytes = OscProtocol::encode({QStringLiteral("/prism/cut"), {}});
         QCOMPARE(bytes, pad("/prism/cut") + pad(","));

@@ -64,7 +64,12 @@ class TestShow : public QObject {
     Q_OBJECT
 
 private slots:
-    void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+    void initTestCase() {
+        QStandardPaths::setTestModeEnabled(true);
+        // See test_osc: the OSC server reads its port back through its own QSettings, which on
+        // Windows would be the native registry rather than an INI file.
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+    }
     void init() { QFile::remove(SessionManager::lockFilePath()); }
 
     void newShowStartsWithOneLiveScene() {
@@ -764,6 +769,9 @@ private slots:
         settings.setValue(QStringLiteral("osc/enabled"), true);
         settings.setValue(QStringLiteral("osc/port"), 39217);
         settings.setValue(QStringLiteral("osc/feedbackHost"), QString());
+        // applySettings() reads these back through a QSettings of its own, and finding osc/enabled
+        // unset makes it return true without ever binding, so flush before starting the server.
+        settings.sync();
         AppController app(nullptr);
         OscServer osc(&app);
         QVERIFY(osc.applySettings());
@@ -785,6 +793,7 @@ private slots:
         Q_UNUSED(second);
         osc.stop();
         settings.setValue(QStringLiteral("osc/enabled"), false);
+        settings.sync();
     }
 
     void httpSceneEndpoints() {
