@@ -8,6 +8,7 @@
 #include "include/core/SkString.h"
 #include "include/core/SkTypeface.h"
 
+#include <QDebug>
 #include <QDirIterator>
 #include <QFile>
 #include <QString>
@@ -23,7 +24,9 @@
 #elif defined(SK_FONTMGR_FONTCONFIG_AVAILABLE)
 #include "include/ports/SkFontMgr_fontconfig.h"
 #include "include/ports/SkFontScanner_FreeType.h"
-#elif defined(SK_FONTMGR_FREETYPE_EMPTY_AVAILABLE)
+#endif
+
+#if defined(SK_FONTMGR_FREETYPE_EMPTY_AVAILABLE)
 #include "include/ports/SkFontMgr_empty.h"
 #endif
 
@@ -50,6 +53,18 @@ sk_sp<SkFontMgr> makePlatformFontMgr()
     mgr = SkFontMgr_New_Custom_Empty();
 #endif
     return mgr ? mgr : SkFontMgr::RefEmpty();
+}
+
+// Parses the bundled faces. DirectWrite will not build a typeface from a variable font held in
+// memory, so handing it InterVariable.ttf returned null and SVG <text> asking for "Inter" fell
+// through to a system face on Windows only. FreeType reads every face the same way everywhere.
+sk_sp<SkFontMgr> makeBundleParser(const sk_sp<SkFontMgr> &platform)
+{
+#if defined(SK_FONTMGR_FREETYPE_EMPTY_AVAILABLE)
+    if (sk_sp<SkFontMgr> mgr = SkFontMgr_New_Custom_Empty())
+        return mgr;
+#endif
+    return platform;
 }
 
 // The system font manager with the application's bundled faces in front. Qt's
@@ -151,16 +166,20 @@ sk_sp<SkFontMgr> systemFontMgr()
     std::call_once(once, [] {
         initFontResources();
         sk_sp<SkFontMgr> base = makePlatformFontMgr();
+        const sk_sp<SkFontMgr> parser = makeBundleParser(base);
         std::vector<sk_sp<SkTypeface>> faces;
         QDirIterator it(QStringLiteral(":/fonts"), {QStringLiteral("*.ttf")}, QDir::Files,
                         QDirIterator::Subdirectories);
         while (it.hasNext()) {
-            QFile file(it.next());
+            const QString path = it.next();
+            QFile file(path);
             if (!file.open(QIODevice::ReadOnly))
                 continue;
             const QByteArray bytes = file.readAll();
-            if (sk_sp<SkTypeface> tf = base->makeFromData(SkData::MakeWithCopy(bytes.constData(), size_t(bytes.size()))))
+            if (sk_sp<SkTypeface> tf = parser->makeFromData(SkData::MakeWithCopy(bytes.constData(), size_t(bytes.size()))))
                 faces.push_back(std::move(tf));
+            else
+                qWarning("Skia: bundled font %s did not parse", qPrintable(path));
         }
         mgr = sk_make_sp<BundledFontMgr>(std::move(base), std::move(faces));
     });
