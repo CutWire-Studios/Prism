@@ -217,8 +217,14 @@ private slots:
     }
 
     void decoder_pinnedMissingBackendFallsBackToSoftware() {
-        // VideoToolbox never exists here; a pinned Hardware mode must still decode.
-        VideoDecoder::setMode(VideoDecoder::Mode::Hardware, prism::hwaccel::Backend::VideoToolbox);
+        // Pin a backend this platform cannot have: VideoToolbox is macOS only, and macOS has no
+        // D3D11VA. A pinned Hardware mode must still decode.
+#ifdef Q_OS_MACOS
+        constexpr auto missing = prism::hwaccel::Backend::D3d11va;
+#else
+        constexpr auto missing = prism::hwaccel::Backend::VideoToolbox;
+#endif
+        VideoDecoder::setMode(VideoDecoder::Mode::Hardware, missing);
         VideoDecoder dec;
         QVERIFY(dec.open(clip("vfr.mp4")));
         DecodedVideoFrame f;
