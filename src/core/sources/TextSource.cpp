@@ -60,8 +60,8 @@ QImage TextSource::renderDescriptor(const SourceDescriptor &desc, const QString 
 }
 
 TextSource::TextSource(const SourceDescriptor &desc)
-    : m_desc(desc)
-    , m_style(styleFromDescriptor(desc))
+    : m_style(styleFromDescriptor(desc))
+    , m_desc(desc)
 {
     if (!desc.displayName.isEmpty())
         m_displayName = desc.displayName;
