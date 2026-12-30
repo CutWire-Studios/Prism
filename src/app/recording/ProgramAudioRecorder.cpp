@@ -244,7 +244,6 @@ void ProgramAudioRecorder::drainPcmQueue(bool flushPartial) {
         return;
 
     QVector<float> padded(kMixBlockSamples * kChannels, 0.0f);
-    const int sampleCount = m_pcmQueue.size() / static_cast<int>(sizeof(float));
     std::memcpy(padded.data(), m_pcmQueue.constData(), static_cast<size_t>(m_pcmQueue.size()));
     m_pcmQueue.clear();
     encodeMixedBlock(padded.constData(), kMixBlockSamples);
