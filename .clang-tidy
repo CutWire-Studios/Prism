@@ -13,3 +13,7 @@ Checks: >
   readability-redundant-control-flow
 WarningsAsErrors: ''
 HeaderFilterRegex: '(include|src|tests)/.*'
+# HeaderFilterRegex is matched unanchored against the full path, so it also picks up
+# /usr/include, the NDI SDK and everything FetchContent puts under .deps — thousands of
+# warnings in code this repo cannot change. Keep the report to Prism's own headers.
+ExcludeHeaderFilterRegex: '(/usr/|/\.deps/|/third_party/|_autogen/|NDI SDK)'
