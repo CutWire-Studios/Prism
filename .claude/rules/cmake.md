@@ -16,8 +16,12 @@ paths:
   it first. Prefer what is already in the tree.
 - **Presets** (`CMakePresets.json`, Ninja, Linux only): `dev` (clang + lld, Debug, `build-dev/`,
   `PRISM_QML_CACHEGEN=OFF`), `dev-gcc` (`build-dev-gcc/`), `ci-linux` (Release, `build/`). Build and
-  test presets exist for `dev` and `ci-linux`. Other platforms configure by hand. `.gitignore` ignores
+  test presets exist for `dev` and `ci-linux`. All three export `compile_commands.json`, which is what
+  `.clang-tidy` and clangd read. Other platforms configure by hand. `.gitignore` ignores
   `*.cmake` except `CMakeModules/*.cmake`, so a CMake include anywhere else is silently untracked.
+- **Warnings:** `prism_warnings` (an INTERFACE target in `CMakeLists.txt`) carries `-Wall -Wextra` and
+  is linked PRIVATE into `prism_core`, `prismaudiodsp`, `prism_qml`, `prism` and every test, so
+  vendored and fetched sources keep their own warning level. It is deliberately not `-Werror`.
 - **Source lists are explicit** in `CMakeLists.txt` (`SOURCES`, `HEADERS` for `prism_core`) and in
   `CMakeModules/PrismQml.cmake` (`prism_qml`). QML files and `resources/icons/*.svg` are globbed;
   `resources/resources.qrc` (shaders, transitions, text animations, SVG templates, scripts) is
