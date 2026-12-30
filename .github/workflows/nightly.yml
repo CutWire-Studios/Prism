@@ -90,7 +90,9 @@ jobs:
     uses: ./.github/workflows/package.yml
     with:
       version: ${{ needs.check.outputs.version }}
-      platform: ${{ inputs.platform || 'all' }}
+      # github.event.inputs, not inputs: the `inputs` context exists only for workflow_dispatch and
+      # workflow_call, so a scheduled run fails to even start ("Unrecognized named-value: 'inputs'").
+      platform: ${{ github.event.inputs.platform || 'all' }}
       channel: nightly
       build_id: ${{ needs.check.outputs.build_id }}
     secrets: inherit
