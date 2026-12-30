@@ -13,6 +13,8 @@
 
 #include <cmath>
 
+// Declare the fake before the OutputHub that points at it: ~OutputHub stops recording, which
+// syncs consumer counts back through the frame source, so the hub must die first.
 class FakeProgramFrameSource : public ProgramFrameSource {
 public:
     QImage programFrame() const override { return m_program; }
@@ -263,8 +265,8 @@ private slots:
     }
 
     void outputHub_programRecording() {
-        OutputHub hub;
         FakeProgramFrameSource fake;
+        OutputHub hub;
         hub.setProgramSourceForTest(&fake);
 
         QTemporaryDir dir;
@@ -290,8 +292,8 @@ private slots:
     }
 
     void outputHub_stopAllRecording() {
-        OutputHub hub;
         FakeProgramFrameSource fake;
+        OutputHub hub;
         hub.setProgramSourceForTest(&fake);
 
         QTemporaryDir dir;
@@ -311,8 +313,8 @@ private slots:
     void outputHub_destructWhileRecording() {
         QTemporaryDir dir;
         {
-            OutputHub hub;
             FakeProgramFrameSource fake;
+            OutputHub hub;
             hub.setProgramSourceForTest(&fake);
             hub.setOutputDir(dir.path());
             QVERIFY(hub.startProgramRecording());
@@ -322,8 +324,8 @@ private slots:
     }
 
     void outputHub_frameReadyAfterStopIsSafe() {
-        OutputHub hub;
         FakeProgramFrameSource fake;
+        OutputHub hub;
         hub.setProgramSourceForTest(&fake);
 
         QTemporaryDir dir;
