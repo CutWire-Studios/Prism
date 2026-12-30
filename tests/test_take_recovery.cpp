@@ -42,7 +42,8 @@ QString makeUnfinishedTake(const QString &dir, bool withAudio = true)
     cursor.append({{QStringLiteral("t"), 100 * kMs}, {QStringLiteral("k"), 0}});
     cursor.close();
     QFile log(QDir(take).filePath(QStringLiteral("cursor.jsonl")));
-    log.open(QIODevice::Append);
+    if (!log.open(QIODevice::Append))
+        return {};
     log.write("{\"t\":9999999999,\"k\"");
 
     TakeManifest manifest;
@@ -80,7 +81,8 @@ QString makeUnfinishedTake(const QString &dir, bool withAudio = true)
         manifest.streams.append(mic);
 
         QFile flac(QDir(take).filePath(mic.file));
-        flac.open(QIODevice::ReadWrite);
+        if (!flac.open(QIODevice::ReadWrite))
+            return {};
         flac.resize(flac.size() * 6 / 10);
     }
     TakeStore::writeManifest(take, manifest);
