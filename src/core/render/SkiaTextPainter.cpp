@@ -41,11 +41,6 @@ SkRect toSkRect(const QRectF &r)
     return SkRect::MakeXYWH(float(r.x()), float(r.y()), float(r.width()), float(r.height()));
 }
 
-QRectF fromSkRect(const SkRect &r)
-{
-    return QRectF(r.left(), r.top(), r.width(), r.height());
-}
-
 // One laid-out piece with its geometry already in Skia form, so paint() only issues draws.
 struct Piece
 {
