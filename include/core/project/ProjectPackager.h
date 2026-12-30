@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QCoreApplication>
 #include <QJsonObject>
 #include <QString>
 #include <QStringList>
@@ -15,6 +16,10 @@ class ClipGraph;
 ///   venue.json   (optional)
 ///   assets/...
 class ProjectPackager {
+    // Not a QObject, but every error and warning below is shown to the user verbatim
+    // (AppController::importProject feeds result.error straight to errorOccurred).
+    Q_DECLARE_TR_FUNCTIONS(ProjectPackager)
+
 public:
     struct Report {
         bool        success = false;

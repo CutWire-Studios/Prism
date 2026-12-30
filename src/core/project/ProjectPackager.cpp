@@ -46,15 +46,15 @@ QString sanitizeName(const QString &name) {
 bool copyFile(const QString &src, const QString &dst, QString *error) {
     const QFileInfo dstInfo(dst);
     if (!QDir().mkpath(dstInfo.absolutePath())) {
-        if (error) *error = QStringLiteral("Cannot create directory: %1").arg(dstInfo.absolutePath());
+        if (error) *error = ProjectPackager::tr("Cannot create directory: %1").arg(dstInfo.absolutePath());
         return false;
     }
     if (QFile::exists(dst) && !QFile::remove(dst)) {
-        if (error) *error = QStringLiteral("Cannot replace file: %1").arg(dst);
+        if (error) *error = ProjectPackager::tr("Cannot replace file: %1").arg(dst);
         return false;
     }
     if (!QFile::copy(src, dst)) {
-        if (error) *error = QStringLiteral("Cannot copy %1 to %2").arg(src, dst);
+        if (error) *error = ProjectPackager::tr("Cannot copy %1 to %2").arg(src, dst);
         return false;
     }
     return true;
@@ -63,13 +63,13 @@ bool copyFile(const QString &src, const QString &dst, QString *error) {
 bool copyDirectoryRecursively(const QString &src, const QString &dst, QString *error) {
     const QDir srcDir(src);
     if (!srcDir.exists()) {
-        if (error) *error = QStringLiteral("Missing folder: %1").arg(src);
+        if (error) *error = ProjectPackager::tr("Missing folder: %1").arg(src);
         return false;
     }
 
     QDir dstDir(dst);
     if (!dstDir.exists() && !QDir().mkpath(dst)) {
-        if (error) *error = QStringLiteral("Cannot create directory: %1").arg(dst);
+        if (error) *error = ProjectPackager::tr("Cannot create directory: %1").arg(dst);
         return false;
     }
 
@@ -93,7 +93,7 @@ void collectFilePath(const QString &path, QSet<QString> &files, QStringList *war
     const QFileInfo fi(path);
     if (!fi.exists() || !fi.isFile()) {
         if (warnings)
-            warnings->append(QStringLiteral("Missing file: %1").arg(path));
+            warnings->append(ProjectPackager::tr("Missing file: %1").arg(path));
         return;
     }
     files.insert(fi.absoluteFilePath());
@@ -105,7 +105,7 @@ void collectDirectoryPath(const QString &path, QSet<QString> &directories, QStri
     const QFileInfo fi(path);
     if (!fi.exists() || !fi.isDir()) {
         if (warnings)
-            warnings->append(QStringLiteral("Missing folder: %1").arg(path));
+            warnings->append(ProjectPackager::tr("Missing folder: %1").arg(path));
         return;
     }
     directories.insert(fi.absoluteFilePath());
@@ -236,7 +236,7 @@ QJsonArray buildManifestFiles(const QDir &root) {
 bool writeJsonFile(const QJsonObject &json, const QString &path, QString *error) {
     QFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        if (error) *error = QStringLiteral("Cannot write file: %1").arg(path);
+        if (error) *error = ProjectPackager::tr("Cannot write file: %1").arg(path);
         return false;
     }
     file.write(QJsonDocument(json).toJson(QJsonDocument::Indented));
@@ -249,7 +249,7 @@ bool createZipArchive(const QDir &root, const QString &zipPath, QString *error) 
     if (!archive) {
         zip_error_t ze;
         zip_error_init_with_code(&ze, zipError);
-        if (error) *error = QStringLiteral("Cannot create archive: %1").arg(zip_error_strerror(&ze));
+        if (error) *error = ProjectPackager::tr("Cannot create archive: %1").arg(zip_error_strerror(&ze));
         zip_error_fini(&ze);
         return false;
     }
@@ -262,7 +262,7 @@ bool createZipArchive(const QDir &root, const QString &zipPath, QString *error) 
 
         zip_source_t *source = zip_source_file(archive, absPath.toUtf8().constData(), 0, -1);
         if (!source) {
-            if (error) *error = QStringLiteral("Cannot read file for archive: %1").arg(absPath);
+            if (error) *error = ProjectPackager::tr("Cannot read file for archive: %1").arg(absPath);
             zip_close(archive);
             return false;
         }
@@ -270,7 +270,7 @@ bool createZipArchive(const QDir &root, const QString &zipPath, QString *error) 
         if (zip_file_add(archive, relPath.constData(), source,
                          ZIP_FL_ENC_UTF_8 | ZIP_FL_OVERWRITE) < 0) {
             if (error)
-                *error = QStringLiteral("Cannot add %1 to archive: %2")
+                *error = ProjectPackager::tr("Cannot add %1 to archive: %2")
                              .arg(QString::fromUtf8(relPath), zip_strerror(archive));
             zip_source_free(source);
             zip_close(archive);
@@ -279,7 +279,7 @@ bool createZipArchive(const QDir &root, const QString &zipPath, QString *error) 
     }
 
     if (zip_close(archive) != 0) {
-        if (error) *error = QStringLiteral("Cannot finalize archive: %1").arg(zipPath);
+        if (error) *error = ProjectPackager::tr("Cannot finalize archive: %1").arg(zipPath);
         return false;
     }
     return true;
@@ -291,7 +291,7 @@ bool extractZipArchive(const QString &zipPath, const QDir &destDir, QString *err
     if (!archive) {
         zip_error_t ze;
         zip_error_init_with_code(&ze, zipError);
-        if (error) *error = QStringLiteral("Cannot open archive: %1").arg(zip_error_strerror(&ze));
+        if (error) *error = ProjectPackager::tr("Cannot open archive: %1").arg(zip_error_strerror(&ze));
         zip_error_fini(&ze);
         return false;
     }
@@ -300,28 +300,28 @@ bool extractZipArchive(const QString &zipPath, const QDir &destDir, QString *err
     for (zip_uint64_t i = 0; i < static_cast<zip_uint64_t>(entryCount); ++i) {
         const char *name = zip_get_name(archive, i, 0);
         if (!name) {
-            if (error) *error = QStringLiteral("Invalid archive entry at index %1").arg(i);
+            if (error) *error = ProjectPackager::tr("Invalid archive entry at index %1").arg(i);
             zip_close(archive);
             return false;
         }
 
         const QString outPath = destDir.filePath(QString::fromUtf8(name));
         if (!QDir().mkpath(QFileInfo(outPath).absolutePath())) {
-            if (error) *error = QStringLiteral("Cannot create directory for: %1").arg(outPath);
+            if (error) *error = ProjectPackager::tr("Cannot create directory for: %1").arg(outPath);
             zip_close(archive);
             return false;
         }
 
         zip_file_t *entry = zip_fopen_index(archive, i, 0);
         if (!entry) {
-            if (error) *error = QStringLiteral("Cannot open archive entry: %1").arg(name);
+            if (error) *error = ProjectPackager::tr("Cannot open archive entry: %1").arg(name);
             zip_close(archive);
             return false;
         }
 
         QFile outFile(outPath);
         if (!outFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-            if (error) *error = QStringLiteral("Cannot write extracted file: %1").arg(outPath);
+            if (error) *error = ProjectPackager::tr("Cannot write extracted file: %1").arg(outPath);
             zip_fclose(entry);
             zip_close(archive);
             return false;
@@ -331,7 +331,7 @@ bool extractZipArchive(const QString &zipPath, const QDir &destDir, QString *err
         zip_int64_t bytesRead = 0;
         while ((bytesRead = zip_fread(entry, buffer, sizeof(buffer))) > 0) {
             if (outFile.write(buffer, bytesRead) != bytesRead) {
-                if (error) *error = QStringLiteral("Write failed while extracting: %1").arg(outPath);
+                if (error) *error = ProjectPackager::tr("Write failed while extracting: %1").arg(outPath);
                 zip_fclose(entry);
                 zip_close(archive);
                 return false;
@@ -340,14 +340,14 @@ bool extractZipArchive(const QString &zipPath, const QDir &destDir, QString *err
 
         zip_fclose(entry);
         if (bytesRead < 0) {
-            if (error) *error = QStringLiteral("Read failed while extracting: %1").arg(outPath);
+            if (error) *error = ProjectPackager::tr("Read failed while extracting: %1").arg(outPath);
             zip_close(archive);
             return false;
         }
     }
 
     if (zip_close(archive) != 0) {
-        if (error) *error = QStringLiteral("Cannot close archive: %1").arg(zipPath);
+        if (error) *error = ProjectPackager::tr("Cannot close archive: %1").arg(zipPath);
         return false;
     }
     return true;
@@ -364,18 +364,18 @@ bool verifyManifest(const QDir &root, const QJsonObject &manifest, QString *erro
         const QString absPath = root.filePath(relPath);
         const QFileInfo fi(absPath);
         if (!fi.isFile()) {
-            if (error) *error = QStringLiteral("Missing packaged file: %1").arg(relPath);
+            if (error) *error = ProjectPackager::tr("Missing packaged file: %1").arg(relPath);
             return false;
         }
         if (expectedSize >= 0 && fi.size() != expectedSize) {
             if (error)
-                *error = QStringLiteral("Size mismatch for %1").arg(relPath);
+                *error = ProjectPackager::tr("Size mismatch for %1").arg(relPath);
             return false;
         }
         if (!expectedHash.isEmpty()) {
             const QString actualHash = sha256File(absPath);
             if (actualHash != expectedHash) {
-                if (error) *error = QStringLiteral("Checksum mismatch for %1").arg(relPath);
+                if (error) *error = ProjectPackager::tr("Checksum mismatch for %1").arg(relPath);
                 return false;
             }
         }
@@ -400,7 +400,7 @@ ProjectPackager::Report ProjectPackager::exportPackage(const QJsonObject &sessio
 
     QTemporaryDir staging;
     if (!staging.isValid()) {
-        report.error = QStringLiteral("Cannot create temporary export directory.");
+        report.error = tr("Cannot create temporary export directory.");
         return report;
     }
 
@@ -456,13 +456,13 @@ ProjectPackager::ImportResult ProjectPackager::importPackage(const QString &pack
 
     const QFileInfo packageInfo(packagePath);
     if (!packageInfo.isFile()) {
-        result.error = QStringLiteral("Package not found: %1").arg(packagePath);
+        result.error = tr("Package not found: %1").arg(packagePath);
         return result;
     }
 
     QDir destDir(extractDir);
     if (!destDir.exists() && !QDir().mkpath(extractDir)) {
-        result.error = QStringLiteral("Cannot create extraction directory: %1").arg(extractDir);
+        result.error = tr("Cannot create extraction directory: %1").arg(extractDir);
         return result;
     }
 
@@ -472,7 +472,7 @@ ProjectPackager::ImportResult ProjectPackager::importPackage(const QString &pack
     const QString manifestPath = destDir.filePath(QString::fromUtf8(kManifestName));
     QFile manifestFile(manifestPath);
     if (!manifestFile.open(QIODevice::ReadOnly)) {
-        result.error = QStringLiteral("Missing manifest in package.");
+        result.error = tr("Missing manifest in package.");
         return result;
     }
 
@@ -480,23 +480,23 @@ ProjectPackager::ImportResult ProjectPackager::importPackage(const QString &pack
     const QJsonDocument manifestDoc =
         QJsonDocument::fromJson(manifestFile.readAll(), &parseError);
     if (parseError.error != QJsonParseError::NoError || !manifestDoc.isObject()) {
-        result.error = QStringLiteral("Invalid manifest: %1").arg(parseError.errorString());
+        result.error = tr("Invalid manifest: %1").arg(parseError.errorString());
         return result;
     }
 
     const QJsonObject manifest = manifestDoc.object();
     if (manifest.value(QStringLiteral("format")).toString() != QLatin1String("prism-project")) {
-        result.error = QStringLiteral("Unsupported package format.");
+        result.error = tr("Unsupported package format.");
         return result;
     }
     const int fileVersion = manifest.value(QStringLiteral("formatVersion")).toInt();
     if (fileVersion > kFormatVersion) {
-        result.error = QStringLiteral(
+        result.error = tr(
             "This project was saved by a newer version of Prism. Update Prism to open it.");
         return result;
     }
     if (fileVersion < kMinFormatVersion) {
-        result.error = QStringLiteral(
+        result.error = tr(
             "This project was saved by Prism 0.1.x and cannot be opened. "
             "Prism opens projects saved by 0.2.0 and later.");
         return result;
@@ -509,7 +509,7 @@ ProjectPackager::ImportResult ProjectPackager::importPackage(const QString &pack
         QString::fromUtf8(kSessionName));
     const QString sessionPath = destDir.filePath(sessionName);
     if (!QFileInfo(sessionPath).isFile()) {
-        result.error = QStringLiteral("Missing session file in package.");
+        result.error = tr("Missing session file in package.");
         return result;
     }
 

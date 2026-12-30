@@ -5045,6 +5045,129 @@ Load media on a deck or start a live source, then try again.</source>
     </message>
 </context>
 <context>
+    <name>ProjectPackager</name>
+    <message>
+        <source>Cannot create directory: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot replace file: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot copy %1 to %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Missing folder: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Missing file: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot write file: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot create archive: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot read file for archive: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot add %1 to archive: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot finalize archive: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot open archive: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invalid archive entry at index %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot create directory for: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot open archive entry: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot write extracted file: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Write failed while extracting: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Read failed while extracting: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot close archive: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Missing packaged file: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Size mismatch for %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Checksum mismatch for %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot create temporary export directory.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Package not found: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot create extraction directory: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Missing manifest in package.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invalid manifest: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unsupported package format.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This project was saved by a newer version of Prism. Update Prism to open it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This project was saved by Prism 0.1.x and cannot be opened. Prism opens projects saved by 0.2.0 and later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Missing session file in package.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>QObject</name>
     <message>
         <source>The camera could not start.
