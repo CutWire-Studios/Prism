@@ -137,7 +137,16 @@ struct Rig {
     qint64 begin()
     {
         recorder.start();
-        origin = TakeStore::load(recorder.takeDir())->originNs;
+        // start() refuses on a full disk (see refusesToStartWithoutFreeSpace), leaving no take to
+        // load. Say so instead of dereferencing an empty optional and aborting with no reason.
+        const std::optional<TakeManifest> manifest = TakeStore::load(recorder.takeDir());
+        if (!manifest) {
+            QTest::qFail(qPrintable(QStringLiteral("the recorder did not start: %1")
+                                        .arg(recorder.lastError())),
+                         __FILE__, __LINE__);
+            return origin;
+        }
+        origin = manifest->originNs;
         return origin;
     }
 
