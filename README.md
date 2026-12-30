@@ -275,9 +275,9 @@ CutWire Prism prioritizes **simplicity over features**. Every button should feel
 **All platforms**
 
 - **CMake 3.25+** and a C++20 compiler
-- **Qt 6.5+** — Core, Gui, Svg, OpenGL, Multimedia, Network, Qml, Quick, QuickControls2,
-  QuickEffects (and WebSockets for OBS / WebRTC). CI builds and tests against 6.10.3; older
-  releases are not exercised
+- **Qt 6.10+** — Core, Gui, Svg, OpenGL, Multimedia, Network, Qml, Quick, QuickControls2,
+  QuickEffects (and WebSockets for OBS / WebRTC). CI builds and tests against 6.10.3 and the
+  Flatpak runtime is 6.10; earlier releases are not exercised and the code uses newer API
 - **Skia** — required, and not a system package. Build it once with
   `third_party/build-skia.sh linux-x64` (or `win-x64` / `mac-arm64` / `mac-x64` / `linux-arm64`);
   it installs under `third_party/prebuilt/skia/<target>`, where CMake finds it. Point CMake at
@@ -378,7 +378,7 @@ CutWire Prism builds natively on Windows with **Visual Studio 2022**, **vcpkg**,
 |------|---------|
 | Visual Studio 2022 | [Build Tools](https://visualstudio.microsoft.com/downloads/) with **Desktop development with C++** |
 | CMake | `winget install Kitware.CMake` |
-| Qt 6.5+ | [Qt Online Installer](https://www.qt.io/download) — MSVC 2022 64-bit, modules: *Qt Multimedia*, *Qt WebSockets* |
+| Qt 6.10+ | [Qt Online Installer](https://www.qt.io/download) — MSVC 2022 64-bit, modules: *Qt Multimedia*, *Qt WebSockets* |
 | vcpkg | `git clone https://github.com/microsoft/vcpkg.git` then `.\bootstrap-vcpkg.bat` |
 
 **2. Install native libraries (vcpkg)**
@@ -577,7 +577,7 @@ previous log, and each is capped at 2 MB.
 
 ### Qt not found
 
-- Ensure Qt 6.5+ is installed with the Multimedia module
+- Ensure Qt 6.10+ is installed with the Multimedia module
 - **Linux/macOS**: set `CMAKE_PREFIX_PATH` or `Qt6_DIR` (e.g. `/opt/Qt/6.7.0/gcc_64`)
 - **Windows**: `-DCMAKE_PREFIX_PATH=C:\Qt\6.x.x\msvc2022_64` (must match your MSVC kit)
 

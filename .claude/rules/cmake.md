@@ -24,9 +24,9 @@ paths:
   hand-maintained, so a new resource file there needs a `<file>` line.
 - **Qt:** `find_package(Qt6 REQUIRED COMPONENTS ...)` carries no minimum version, so nothing in CMake
   stops code using newer Qt. CI (`tests.yml`, `package.yml` `QT_VERSION`) uses 6.10.3 and the Flatpak
-  runtime is `org.kde.Platform` 6.10: do not use API or QML types newer than 6.10. README's "Qt 6.5+"
-  is stale. When bumping Qt, re-pin FFmpeg to the branch QtMultimedia bundles (`FFMPEG_TAG`, see the
-  comment in `package.yml`).
+  runtime is `org.kde.Platform` 6.10: do not use API or QML types newer than 6.10, and the README
+  states 6.10+ to match. When bumping Qt, re-pin FFmpeg to the branch QtMultimedia bundles
+  (`FFMPEG_TAG`, see the comment in `package.yml`).
 - **Pins are repeated by hand.** When one changes, update every copy:
   - JUCE (`PRISM_JUCE_TAG`), kissfft, sol2 and libdatachannel (`FetchContent_Declare` tags) against
     the Flatpak manifest's archives (vendored there because the Flatpak build has no network;
