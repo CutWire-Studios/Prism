@@ -10,7 +10,7 @@ Row {
     property var items: []
     property string split: ""
     property int lane: 0
-    property bool top: false
+    property bool isTop: false
     property var host
 
     spacing: Theme.spacingMd
@@ -40,7 +40,7 @@ Row {
     }
 
     Item {
-        visible: root.top
+        visible: root.isTop
         width: visible ? pillIn.width : 0
         height: 20
         y: 13
@@ -99,7 +99,7 @@ Row {
     }
 
     Item {
-        visible: root.top
+        visible: root.isTop
         width: visible ? 16 + pillOut.width + root.spacing : 0
         height: 20
         y: 13

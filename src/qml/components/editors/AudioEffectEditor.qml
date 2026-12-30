@@ -250,7 +250,7 @@ ThemedDialog {
                         id: chain
                         x: Theme.spacingLg
                         y: Theme.spacingLg
-                        top: true
+                        isTop: true
                         items: board.board.items || []
                         host: root
                     }
