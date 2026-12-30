@@ -15,13 +15,17 @@ paths:
 - Three independent version numbers exist: `SessionManager::kFormatVersion` (`version` in `.psm`),
   `ProjectPackager::kFormatVersion` (`formatVersion` in a `.prism` manifest) and
   `ClipGraph::kGraphVersion` (per scene graph). They do not move together.
-- There are no migrations. `SessionManager::loadFromFile` and `importPackage` accept only an equal
-  version (a newer file gets the same "older version" message), `ClipGraph::fromJson` refuses only
-  `<`. A refused graph makes `ShowManager::fromJson` return false and reset to a fresh one-scene
-  show, after `loadFromFile` has already cleared the clip bin and compositor.
-- So an additive change (a new optional key read with a default, like `bpm`) needs no bump, and an
-  incompatible change locks out every older save. Bumping means updating the constant, the
-  hard-coded `4`s in `test_packaging.cpp` and `test_persistence.cpp`, and any sample files.
+- There are no migrations. `SessionManager::loadFromFile` and `importPackage` accept the closed
+  range `kMinFormatVersion..kFormatVersion` and refuse the two ends with different messages — a
+  newer file says "saved by a newer version of Prism", an older one says "saved by Prism 0.1.x".
+  Both constants are 4 today, so only format 4 opens. `ClipGraph::fromJson` has no floor and refuses
+  only `<` its own `kGraphVersion`. A refused graph makes `ShowManager::fromJson` return false and
+  reset to a fresh one-scene show, after `loadFromFile` has already cleared the clip bin and
+  compositor.
+- So an additive change (a new optional key read with a default, like `bpm`) needs no bump. Raising
+  `kFormatVersion` alone keeps older saves working; raising `kMinFormatVersion` with it locks them
+  out. Bumping means updating the constants, the hard-coded `4`s in `test_packaging.cpp` and
+  `test_persistence.cpp`, and any sample files.
 - Session root keys: `version`, `transitionProgress`, `bpm`, `sessionDir`, `hotkeys`, `show`,
   `globals`, `scenes`, `assetLibrary`, `assetFolders`, `assetClipFolders`, `assetNames`. A scene is
   `Scene::toJson` with its `graph` inside; every new scene field needs `toJson` and `loadJson`.
