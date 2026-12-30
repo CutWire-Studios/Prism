@@ -2,6 +2,7 @@
 #include "core/sources/ImageSource.h"
 #include "core/sources/CanvasSource.h"
 #include "core/sources/VideoFileSource.h"
+#include "core/sources/NdiSource.h"
 #include "core/sources/SourceDescriptor.h"
 #include "core/project/ClipManager.h"
 #include "app/mainwindow/SourceFactory.h"
@@ -138,7 +139,12 @@ private slots:
         ndi.path = QStringLiteral("Fake NDI Source");
         auto ndiSrc = SourceFactory::create(ndi);
         QVERIFY(ndiSrc);
-        QVERIFY(ndiSrc->isMissing());
+        // With the NDI runtime built in, a receiver opens even for a name nobody is sending yet —
+        // senders come and go on the network. Only a build without NDI falls back to a placeholder.
+        if (NdiSource::isAvailable())
+            QVERIFY(!ndiSrc->isReady());
+        else
+            QVERIFY(ndiSrc->isMissing());
 
 #ifndef PRISM_HAVE_WEBRTC
         SourceDescriptor webrtc;
