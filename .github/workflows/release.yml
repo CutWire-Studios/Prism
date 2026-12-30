@@ -126,18 +126,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PRERELEASE: ${{ needs.verify.outputs.prerelease }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            --prerelease="${PRERELEASE}" \
-            --title "Prism ${GITHUB_REF_NAME}" \
-            --notes-file notes.md \
-            dist/linux-appimage/*.AppImage \
-            dist/linux-appimage/*.AppImage.zsync \
-            dist/windows-installer/*.exe \
-            dist/windows-portable/*.zip \
-            dist/macos-dmg/*.dmg \
-            dist/arch-package/*.pkg.tar.zst \
-            dist/flatpak-bundle-*/*.flatpak \
+          set -euo pipefail
+          # Create or edit, then clobber the assets. When GitHub never allocates a hosted runner for
+          # one lane (the macOS arm64 dmg, repeatedly) the release can already exist while missing a
+          # platform, and a plain `gh release create` then dies on "a release with the same tag name
+          # already exists" — so re-running could never finish the release. No nullglob: every
+          # platform is required here, so a genuinely missing artifact must still fail.
+          assets=(
+            dist/linux-appimage/*.AppImage
+            dist/linux-appimage/*.AppImage.zsync
+            dist/windows-installer/*.exe
+            dist/windows-portable/*.zip
+            dist/macos-dmg/*.dmg
+            dist/arch-package/*.pkg.tar.zst
+            dist/flatpak-bundle-*/*.flatpak
             SHA256SUMS
+          )
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release edit "${GITHUB_REF_NAME}" \
+              --prerelease="${PRERELEASE}" \
+              --title "Prism ${GITHUB_REF_NAME}" \
+              --notes-file notes.md
+          else
+            gh release create "${GITHUB_REF_NAME}" \
+              --prerelease="${PRERELEASE}" \
+              --title "Prism ${GITHUB_REF_NAME}" \
+              --notes-file notes.md
+          fi
+          gh release upload "${GITHUB_REF_NAME}" --clobber "${assets[@]}"
 
       - name: Update Homebrew Tap
         if: env.TAP_GITHUB_TOKEN != '' && needs.verify.outputs.prerelease != 'true'
