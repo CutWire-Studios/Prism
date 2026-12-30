@@ -73,7 +73,10 @@ QImage CropSource::process(const QImage &in) {
 // ── Flip ──────────────────────────────────────────────────────────────────────
 QImage FlipSource::process(const QImage &in) {
     if (!m_h && !m_v) return in;
-    return in.mirrored(m_h, m_v);
+    Qt::Orientations axes;
+    if (m_h) axes |= Qt::Horizontal;
+    if (m_v) axes |= Qt::Vertical;
+    return in.flipped(axes);
 }
 
 // ── Rotate ──────────────────────────────────────────────────────────────────

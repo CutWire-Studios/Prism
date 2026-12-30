@@ -25,12 +25,10 @@ include(PrismBuildSpeed)
 # (btt, Lua, JUCE, libdatachannel) stay as their authors shipped them. Not -Werror: the warning set
 # of a compiler nobody in CI uses must not break someone's build.
 #   missing-field-initializers: C++ value-initialises the rest, so it flags correct aggregate init.
-#   deprecated-declarations: Qt deprecates against its newest release while Prism supports 6.5+, so
-#   these fire for calls that have no replacement at the supported floor (QImage::mirrored).
 add_library(prism_warnings INTERFACE)
 if(NOT MSVC)
     target_compile_options(prism_warnings INTERFACE
-        -Wall -Wextra -Wno-missing-field-initializers -Wno-deprecated-declarations)
+        -Wall -Wextra -Wno-missing-field-initializers)
 endif()
 
 # --- Release channel --------------------------------------------------------

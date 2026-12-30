@@ -11,11 +11,11 @@ static QImage applyOrientation(QImage img, const QString &orientation) {
     if (orientation.isEmpty() || orientation == QLatin1String("rotate-0"))
         return img;
     if (orientation == QLatin1String("flip-rotate-180"))   // vertical flip
-        return img.mirrored(false, true);
+        return img.flipped(Qt::Vertical);
     if (orientation == QLatin1String("flip-rotate-0"))     // horizontal flip
-        return img.mirrored(true, false);
+        return img.flipped(Qt::Horizontal);
     if (orientation == QLatin1String("rotate-180"))
-        return img.mirrored(true, true);
+        return img.flipped(Qt::Horizontal | Qt::Vertical);
 
     QTransform t;
     if (orientation == QLatin1String("rotate-90"))
@@ -23,9 +23,9 @@ static QImage applyOrientation(QImage img, const QString &orientation) {
     if (orientation == QLatin1String("rotate-270"))
         return img.transformed(t.rotate(270));
     if (orientation == QLatin1String("flip-rotate-90"))
-        return img.mirrored(false, true).transformed(t.rotate(90));
+        return img.flipped(Qt::Vertical).transformed(t.rotate(90));
     if (orientation == QLatin1String("flip-rotate-270"))
-        return img.mirrored(false, true).transformed(t.rotate(270));
+        return img.flipped(Qt::Vertical).transformed(t.rotate(270));
     return img;
 }
 

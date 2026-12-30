@@ -35,17 +35,17 @@ QImage undoTransform(QImage image, uint32_t transform)
     case SPA_META_TRANSFORMATION_90:
         return image.transformed(QTransform().rotate(90));
     case SPA_META_TRANSFORMATION_180:
-        return image.mirrored(true, true);
+        return image.flipped(Qt::Horizontal | Qt::Vertical);
     case SPA_META_TRANSFORMATION_270:
         return image.transformed(QTransform().rotate(270));
     case SPA_META_TRANSFORMATION_Flipped:
-        return image.mirrored(true, false);
+        return image.flipped(Qt::Horizontal);
     case SPA_META_TRANSFORMATION_Flipped90:
-        return image.transformed(QTransform().rotate(90)).mirrored(true, false);
+        return image.transformed(QTransform().rotate(90)).flipped(Qt::Horizontal);
     case SPA_META_TRANSFORMATION_Flipped180:
-        return image.mirrored(false, true);
+        return image.flipped(Qt::Vertical);
     case SPA_META_TRANSFORMATION_Flipped270:
-        return image.transformed(QTransform().rotate(270)).mirrored(true, false);
+        return image.transformed(QTransform().rotate(270)).flipped(Qt::Horizontal);
     default:
         return image;
     }

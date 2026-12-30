@@ -100,10 +100,10 @@ private slots:
     }
 
     void reservedCombosMatchModifiers() {
-        const QVariantList reserved = {int(Qt::Key_M), int(Qt::Key_F), int(Qt::Key_F | Qt::ShiftModifier)};
+        const QVariantList reserved = {int(Qt::Key_M), int(Qt::Key_F), (Qt::Key_F | Qt::ShiftModifier).toCombined()};
         QVERIFY(HotkeyManager::isReserved(Qt::Key_M, reserved));
-        QVERIFY(!HotkeyManager::isReserved(Qt::Key_M | Qt::ShiftModifier, reserved));
-        QVERIFY(HotkeyManager::isReserved(Qt::Key_F | Qt::ShiftModifier, reserved));
+        QVERIFY(!HotkeyManager::isReserved((Qt::Key_M | Qt::ShiftModifier).toCombined(), reserved));
+        QVERIFY(HotkeyManager::isReserved((Qt::Key_F | Qt::ShiftModifier).toCombined(), reserved));
         QVERIFY(!HotkeyManager::isReserved(Qt::Key_G, reserved));
         QVERIFY(!HotkeyManager::isReserved(Qt::Key_M, {}));
     }
