@@ -11,6 +11,15 @@
 
 using NT = ClipGraph::NodeType;
 
+// Lua is optional (PRISM_WITH_LUA, off in some packages). Without it ScriptRuntime reports
+// "Lua support was disabled at build time" instead of running, so every test that executes a
+// script or an expression skips rather than fails.
+#ifdef PRISM_HAVE_LUA
+#  define PRISM_REQUIRE_LUA() do {} while (false)
+#else
+#  define PRISM_REQUIRE_LUA() QSKIP("Lua scripting is not in this build")
+#endif
+
 namespace {
 
 QJsonObject outputOf(const std::shared_ptr<ScriptOutput> &out)
@@ -42,6 +51,7 @@ class TestScripting : public QObject {
 private slots:
     void sandboxRemovesDangerousLibraries()
     {
+        PRISM_REQUIRE_LUA();
         auto out = std::make_shared<ScriptOutput>();
         ScriptRuntime rt(out);
         rt.setScript(R"(return { os = tostring(os), io = tostring(io), req = tostring(require),
@@ -66,6 +76,7 @@ private slots:
 
     void instructionLimitAbortsInfiniteLoop()
     {
+        PRISM_REQUIRE_LUA();
         auto out = std::make_shared<ScriptOutput>();
         ScriptRuntime rt(out);
         QSignalSpy finished(&rt, &ScriptRuntime::executionFinished);
@@ -87,6 +98,7 @@ private slots:
 
     void printIsCapturedIntoRingBuffer()
     {
+        PRISM_REQUIRE_LUA();
         ScriptRuntime rt(std::make_shared<ScriptOutput>());
         QSignalSpy logged(&rt, &ScriptRuntime::logChanged);
         rt.setScript("print('a', 1); prism.log('b')");
@@ -102,6 +114,7 @@ private slots:
 
     void runOnModesReplaceTrigger()
     {
+        PRISM_REQUIRE_LUA();
         auto out = std::make_shared<ScriptOutput>();
         ScriptRuntime rt(out);
 
@@ -150,6 +163,7 @@ private slots:
 
     void errorStateSetsAndClears()
     {
+        PRISM_REQUIRE_LUA();
         ClipGraph g;
         GraphRuntime rt(&g);
         const NodeId id = addScript(g, "error('boom')");
@@ -169,6 +183,7 @@ private slots:
 
     void paramGetAndSetStayInOwnScene()
     {
+        PRISM_REQUIRE_LUA();
         ClipGraph g1;
         ClipGraph g2;
         g2.setIdBase(quint64(1) << 40);
@@ -208,6 +223,7 @@ private slots:
 
     void expressionsDriveParamsAndKeepLastValueOnError()
     {
+        PRISM_REQUIRE_LUA();
         ClipGraph g;
         GraphRuntime rt(&g);
         const NodeId fx = addOpacity(g, 0.5);
@@ -245,6 +261,7 @@ private slots:
 
     void expressionWritesDoNotEmitStructuralChange()
     {
+        PRISM_REQUIRE_LUA();
         ClipGraph g;
         GraphRuntime rt(&g);
         const NodeId fx = addOpacity(g, 0.5);
@@ -258,6 +275,7 @@ private slots:
 
     void expressionResultTypeFollowsSlider()
     {
+        PRISM_REQUIRE_LUA();
         ClipGraph g;
         GraphRuntime rt(&g);
         const NodeId fx = addOpacity(g, 0.5);
@@ -283,6 +301,7 @@ private slots:
 
     void expressionHelpersMapAndClamp()
     {
+        PRISM_REQUIRE_LUA();
         ClipGraph g;
         GraphRuntime rt(&g);
         const NodeId fx = addOpacity(g, 0.5);
@@ -299,6 +318,7 @@ private slots:
 
     void expressionReadsWiredSocketAsInput()
     {
+        PRISM_REQUIRE_LUA();
         ClipGraph g;
         GraphRuntime rt(&g);
         const NodeId fx = addOpacity(g, 0.5);

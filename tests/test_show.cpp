@@ -28,6 +28,14 @@
 
 using NT = ClipGraph::NodeType;
 
+// Lua is optional (PRISM_WITH_LUA, off in some packages). Without it an expression never evaluates,
+// so the one test that drives expressions skips rather than fails.
+#ifdef PRISM_HAVE_LUA
+#  define PRISM_REQUIRE_LUA() do {} while (false)
+#else
+#  define PRISM_REQUIRE_LUA() QSKIP("Lua scripting is not in this build")
+#endif
+
 namespace {
 
 QVariantMap canvas(const QString &name)
@@ -891,6 +899,7 @@ private slots:
     }
 
     void expressionsReadGlobalsWithoutRebuild() {
+        PRISM_REQUIRE_LUA();
         ShowManager show;
         ClipGraph *g = show.liveScene()->graph();
         const NodeId fx = g->addNode(NT::Process, {}, {{"effect", 6}, {"params", QVariantMap{{"opacity", 0.5}}}});
