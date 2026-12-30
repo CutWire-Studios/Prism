@@ -166,6 +166,7 @@ target_include_directories(prism_qml PRIVATE
 )
 
 target_link_libraries(prism_qml PRIVATE
+    prism_warnings
     Qt6::Quick
     Qt6::QuickControls2
     Qt6::Qml

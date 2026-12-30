@@ -14,7 +14,7 @@ endif()
 
 function(prism_add_test name)
     qt_add_executable(${name} ${name}.cpp)
-    target_link_libraries(${name} PRIVATE prism_core Qt6::Test)
+    target_link_libraries(${name} PRIVATE prism_core Qt6::Test prism_warnings)
     if("QML" IN_LIST ARGN)
         target_link_libraries(${name} PRIVATE prism_qml)
     endif()

@@ -21,6 +21,18 @@ set(CMAKE_AUTORCC ON)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/CMakeModules")
 include(PrismBuildSpeed)
 
+# Warnings for Prism's own targets only — linked PRIVATE, so the vendored and fetched sources
+# (btt, Lua, JUCE, libdatachannel) stay as their authors shipped them. Not -Werror: the warning set
+# of a compiler nobody in CI uses must not break someone's build.
+#   missing-field-initializers: C++ value-initialises the rest, so it flags correct aggregate init.
+#   deprecated-declarations: Qt deprecates against its newest release while Prism supports 6.5+, so
+#   these fire for calls that have no replacement at the supported floor (QImage::mirrored).
+add_library(prism_warnings INTERFACE)
+if(NOT MSVC)
+    target_compile_options(prism_warnings INTERFACE
+        -Wall -Wextra -Wno-missing-field-initializers -Wno-deprecated-declarations)
+endif()
+
 # --- Release channel --------------------------------------------------------
 # Nightly builds are the same source with a different identity: their own app id, their own
 # launcher name, and a version string carrying the build stamp. That lets one install sit beside a
@@ -742,7 +754,7 @@ add_library(prismaudiodsp STATIC
 set_target_properties(prismaudiodsp PROPERTIES AUTOMOC OFF AUTORCC OFF)
 target_include_directories(prismaudiodsp PUBLIC include)
 target_link_libraries(prismaudiodsp PRIVATE juce::juce_dsp juce::juce_recommended_config_flags
-    ${PRISM_SOUNDTOUCH_TARGET})
+    ${PRISM_SOUNDTOUCH_TARGET} prism_warnings)
 
 # JUCE_USE_CURL and JUCE_WEB_BROWSER matter: without them juce_core links libcurl on Linux.
 set(PRISM_JUCE_DEFINITIONS
@@ -796,6 +808,7 @@ endif()
 # Qt's `foreach` macro collides with SkTHash::foreach(); nothing here writes foreach.
 target_link_libraries(prism_core PRIVATE Skia::Skia)
 target_compile_definitions(prism_core PRIVATE QT_NO_FOREACH)
+target_link_libraries(prism_core PRIVATE prism_warnings)
 
 target_link_libraries(prism_core PUBLIC
     Qt6::Core
@@ -943,7 +956,7 @@ else()
     endif()
 endif()
 
-target_link_libraries(prism PRIVATE prism_core)
+target_link_libraries(prism PRIVATE prism_core prism_warnings)
 include(PrismQml)
 
 # Translations. English is the source language; i18n/prism.ts is the catalog lupdate maintains.
