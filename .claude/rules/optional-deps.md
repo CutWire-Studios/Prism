@@ -50,4 +50,6 @@ paths:
 - Any new optional feature follows the same shape: option, `PRISM_HAVE_*` definition on `prism_core`,
   an `isAvailable()` the UI can query, stub bodies, and a graceful load of saved data.
 - CI (`tests.yml`) builds with NDI off and WebRTC and segmentation on, and never with Lua,
-  WebRTC or segmentation off. `test_sources` is the only test with a feature-off branch.
+  WebRTC or segmentation off. Three suites carry a feature-off branch: `test_sources` (NDI and
+  WebRTC), and `test_scripting` and `test_show`, whose `PRISM_REQUIRE_LUA()` skips every test that
+  runs a script or an expression. A Lua-off build is therefore only exercised by hand.
